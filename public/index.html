@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d11">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Luz ambiente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tranquilo, nocturno, de salpicadero premium; nada de ruido.
+   IDEA: el interior del coche de noche, visto desde arriba, iluminado por tus propias tiras.
+   PICTURE: la cabina en SVG; salpicadero/consola = zona 1, puertas/pies = zona 2; brilla con el color real, también durante los efectos.
+   COLOUR and TYPE: grafito casi negro en ambos temas; el acento ES el color elegido. Saira Semi Condensed + Inter.
+   LAYOUT: cabecera con conexión y encendido; cabina; controles en una columna; barra inferior de 5 secciones. */
+:root{color-scheme:dark;--bg:#0b0d11;--panel:#14171d;--panel2:#1a1e25;--line:#262b34;--ink:#eef1f5;--mute:#8d95a3;--c:#00c8ff;--z1:#00c8ff;--z2:#00c8ff;--lvl:.8}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:88px}
+h1,h2{font-family:"Saira Semi Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.01em}
+h1{font-size:22px;margin:0;line-height:1.05}
+h2{font-size:18px;margin:0 0 10px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 72%,transparent);padding:14px 0 10px}
+.hrow{display:flex;align-items:center;gap:10px}
+.dot{width:9px;height:9px;border-radius:50%;background:#56606e;flex:none}
+.dot.on{background:#3ddc84;box-shadow:0 0 10px #3ddc84}
+.st{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+button.pri{background:var(--c);color:#06090d;border-color:transparent}
+button.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:11px}
+.pwr{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center}
+.pwr.on{background:var(--c);color:#06090d;box-shadow:0 0 22px color-mix(in srgb,var(--c) 60%,transparent)}
+.cab{position:relative;margin:4px 0 14px;border-radius:24px;background:radial-gradient(120% 90% at 50% 0%,#151921,#0b0d11);border:1px solid var(--line);aspect-ratio:16/10;overflow:hidden}
+.cab svg{position:absolute;inset:0;width:100%;height:100%}
+.glow{filter:url(#bl);opacity:calc(var(--lvl)*.95)}
+.line{opacity:calc(.35 + var(--lvl)*.65)}
+.z1{stroke:var(--z1)}.z2{stroke:var(--z2)}
+.off .glow{opacity:0}.off .line{opacity:.12;stroke:#5a6270}
+.a-cycle .lt{animation:hue 6s linear infinite}
+.a-breath .lt{animation:br 3s ease-in-out infinite}
+.a-flash .lt{animation:fl .5s steps(2) infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+@keyframes br{50%{opacity:.15}}
+@keyframes fl{50%{opacity:.05}}
+@media(prefers-reduced-motion:reduce){.lt{animation:none!important}}
+.badge{position:absolute;left:14px;right:14px;bottom:12px;font-size:13px;color:var(--mute);display:flex;gap:8px;justify-content:space-between}
+.badge b{color:var(--ink);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);border-radius:14px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:11px;min-height:40px;font-size:14px;color:var(--mute)}
+.seg button.sel{background:var(--panel2);color:var(--ink)}
+.wheel{position:relative;width:min(78vw,280px);aspect-ratio:1;margin:16px auto 8px;touch-action:none}
+.wheel canvas{width:100%;height:100%;border-radius:50%;display:block}
+.knob{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px #0009;pointer-events:none}
+.quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
+.quick input{width:112px;text-align:center}
+.sl{display:flex;align-items:center;gap:12px;margin-top:12px}
+.sl label{width:92px;font-size:14px;color:var(--mute)}
+.sl output{width:48px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{flex:1;height:40px;accent-color:var(--c)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #0000}
+.sw button.add{border:1px dashed var(--mute);background:transparent;font-size:22px;color:var(--mute)}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.modes button{font-size:13.5px;font-weight:500;min-height:52px;padding:6px 8px;line-height:1.2}
+.modes button.sel{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel2))}
+.grp{font-size:13px;color:var(--mute);margin:14px 0 8px;font-weight:600}.grp:first-child{margin-top:0}
+.ctl{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
+.modes button i{display:block;height:4px;border-radius:2px;margin:6px 4px 0;font-style:normal}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0e1116f2;border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 8px}
+nav button{border:0;background:transparent;color:var(--mute);font-size:13px;padding:0 4px}
+nav button.sel{color:var(--ink);background:var(--panel2)}
+.view{display:none}.view.sel{display:block}
+p.hint{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=time],textarea,select{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:44px}
+.mono{font-family:ui-monospace,Menlo,monospace!important}
+textarea{min-height:120px}
+.tg{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
+.tg:last-child{border-bottom:0}
+.tg span{flex:1;font-size:15px}.tg small{display:block;color:var(--mute);font-size:13px}
+.tg input[type=checkbox]{appearance:none;width:46px;height:28px;border-radius:14px;background:#2a303a;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.tg input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#cfd5de;transition:left .15s}
+.tg input:checked{background:var(--c)}.tg input:checked::after{left:21px;background:#fff}
+.tg select{width:auto;min-width:130px}
+.scn{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.scn:last-child{border-bottom:0}
+.scn .pv{width:44px;height:28px;border-radius:8px;flex:none}
+.scn b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
+.tpl span{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+td.v{font-family:ui-monospace,Menlo,monospace;white-space:normal;word-break:break-all;min-width:180px}
+th{color:var(--mute);font-weight:500}
+.chars div{font:13px ui-monospace,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer;overflow-wrap:anywhere}
+.chars div.sel{border-color:var(--c)}
+.log{font:12.5px ui-monospace,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#232833;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
+.toast.show{opacity:1}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
+.meter{height:6px;border-radius:3px;background:#222831;overflow:hidden;margin-top:10px}
+.meter i{display:block;height:100%;width:0;background:var(--c)}
+</style></head><body>
+<header><div class="wrap hrow">
+  <span class="dot" id="dot"></span>
+  <div class="grow"><h1>Luz ambiente</h1><div class="st" id="st">Sin conectar</div></div>
+  <button id="cn" class="pri">Conectar</button>
+  <button id="pw" class="pwr on" aria-label="Encender o apagar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg></button>
+</div></header>
+
+<main class="wrap">
+<div class="cab" id="cab">
+<svg viewBox="0 0 320 200" aria-label="Vista del interior con las zonas iluminadas">
+  <defs><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+  <rect x="22" y="18" width="276" height="170" rx="46" fill="#0f1217" stroke="#232831" stroke-width="2"/>
+  <g class="lt" fill="none" stroke-linecap="round">
+    <path class="z1 glow" d="M52 60 Q160 26 268 60" stroke-width="10"/>
+    <path class="z1 line" d="M52 60 Q160 26 268 60" stroke-width="2.5"/>
+    <path class="z1 glow" d="M160 74 L160 150" stroke-width="9"/>
+    <path class="z1 line" d="M160 74 L160 150" stroke-width="2"/>
+    <path class="z2 glow" d="M36 86 L36 166 M284 86 L284 166" stroke-width="10"/>
+    <path class="z2 line" d="M36 86 L36 166 M284 86 L284 166" stroke-width="2.5"/>
+    <path class="z2 glow" d="M84 92 h40 M196 92 h40" stroke-width="12"/>
+  </g>
+  <g fill="#1a1e26" stroke="#272c36">
+    <rect x="70" y="80" width="64" height="44" rx="14"/><rect x="186" y="80" width="64" height="44" rx="14"/>
+    <rect x="70" y="134" width="64" height="40" rx="14"/><rect x="186" y="134" width="64" height="40" rx="14"/>
+  </g>
+  <circle cx="102" cy="58" r="15" fill="none" stroke="#2c323d" stroke-width="5"/>
+</svg>
+<div class="badge"><span id="bdg"></span><span id="tmr"></span></div>
+</div>
+
+<section class="view sel" id="v-luz">
+  <div class="card">
+    <div class="seg" id="zones"><button data-z="0" class="sel">Todas</button><button data-z="1">Zona 1</button><button data-z="2">Zona 2</button></div>
+    <div class="wheel" id="wheel"><canvas id="wc" width="560" height="560"></canvas><div class="knob" id="knob"></div></div>
+    <div class="quick">
+      <input type="text" id="hexin" class="mono" maxlength="7" aria-label="Color en hexadecimal" spellcheck="false">
+      <button class="sm" data-q="warm">Blanco cálido</button><button class="sm" data-q="cold">Blanco frío</button><button class="sm" data-q="rnd">Aleatorio</button>
+    </div>
+    <div class="sl"><label for="br">Brillo</label><input type="range" id="br" min="1" max="100" value="80"><output id="bro">80</output></div>
+  </div>
+  <div class="card"><h2>Tus colores</h2><div class="sw" id="sw"></div>
+    <p class="hint">Mantén pulsado un color para borrarlo.</p></div>
+</section>
+
+<section class="view" id="v-fx">
+  <div class="card"><h2>Efectos de la centralita</h2>
+    <p class="hint">Los de tu centralita: siguen funcionando con la app cerrada. Mantén pulsado uno para cambiarle el nombre.</p>
+    <div id="ren" class="row" hidden style="margin-bottom:12px"><input type="text" id="renin" style="flex:1 1 160px" aria-label="Nuevo nombre"><button class="sm pri" id="renok">Guardar</button><button class="sm" id="renx">Cancelar</button></div>
+    <div id="modes"></div>
+    <div class="ctl">
+      <div class="sl"><label for="sp">Velocidad</label><input type="range" id="sp" min="1" max="100" value="50"><output id="spo">50</output></div>
+      <div class="sl"><label>Variante</label><div class="seg" id="vars" style="flex:1;grid-template-columns:repeat(7,minmax(0,1fr))"></div></div>
+    </div>
+  </div>
+  <div class="card"><h2>Efectos del móvil</h2>
+    <p class="hint">Los calcula la app y los manda color a color. Necesitan la app abierta y la pantalla encendida; usan la misma velocidad.</p>
+    <div class="modes" id="sfx"></div>
+    <div id="micbox" hidden><div class="sl"><label for="mg">Sensibilidad</label><input type="range" id="mg" min="1" max="100" value="60"><output id="mgo">60</output></div><div class="meter"><i id="mtr"></i></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-esc">
+  <div class="card"><h2>Escenas</h2>
+    <p class="hint">Guardan los colores de las dos zonas, el brillo, el efecto y la velocidad.</p>
+    <div id="scn"></div>
+    <div class="row" style="margin-top:10px"><input type="text" id="scnn" placeholder="Nombre de la escena" style="flex:1 1 180px"><button id="scns" class="pri">Guardar actual</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-aj">
+  <div class="card"><h2>Comportamiento</h2>
+    <label class="tg"><span>Temporizador de apagado<small id="tmrs">Desactivado</small></span><select id="tmsel"><option value="0">No</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="120">2 horas</option></select></label>
+    <label class="tg"><span>Conectar automáticamente<small id="autoinfo"></small></span><input type="checkbox" id="o-auto"></label>
+    <div class="row" style="padding:8px 0"><button class="sm" id="forget">Olvidar mis luces</button><button class="sm" id="other">Conectar a otro dispositivo</button></div>
+    <label class="tg"><span>Restaurar al conectar<small>Reenvía el último color, brillo y efecto</small></span><input type="checkbox" id="o-restore"></label>
+    <label class="tg"><span>Zona 2<small>Cómo se comporta respecto a la zona 1</small></span><select id="o-link"><option value="free">Independiente</option><option value="same">Igual que la 1</option><option value="comp">Color complementario</option><option value="ana">Color vecino</option></select></label>
+    <label class="tg"><span>Vibrar al tocar</span><input type="checkbox" id="o-hap"></label>
+  </div>
+  <div class="card"><h2>Modo noche</h2>
+    <label class="tg"><span>Limitar el brillo de noche<small>Para no deslumbrar conduciendo</small></span><input type="checkbox" id="n-on"></label>
+    <div class="row" style="margin-top:8px"><label style="flex:1">Desde<input type="time" id="n-from"></label><label style="flex:1">Hasta<input type="time" id="n-to"></label></div>
+    <div class="sl"><label for="n-max">Máximo</label><input type="range" id="n-max" min="5" max="100"><output id="n-maxo"></output></div>
+  </div>
+  <div class="card"><h2>Ajuste de color</h2>
+    <p class="hint">Si el blanco sale azulado o verdoso, baja ese canal hasta que se vea blanco de verdad.</p>
+    <div class="sl"><label for="g0">Rojo</label><input type="range" id="g0" min="20" max="100"><output id="g0o"></output></div>
+    <div class="sl"><label for="g1">Verde</label><input type="range" id="g1" min="20" max="100"><output id="g1o"></output></div>
+    <div class="sl"><label for="g2">Azul</label><input type="range" id="g2" min="20" max="100"><output id="g2o"></output></div>
+    <label class="tg" style="margin-top:6px"><span>Corrección gamma<small>Colores suaves más fieles</small></span><input type="checkbox" id="o-gam"></label>
+    <div class="row" style="margin-top:6px"><button class="sm" id="gtest">Probar blanco</button><button class="sm" id="greset">Restablecer</button></div>
+  </div>
+  <div class="card"><h2>Centralita</h2>
+    <label class="tg"><span>Dirección del flujo</span><select id="o-dir"><option value="0">Izquierda → derecha</option><option value="1">Derecha → izquierda</option><option value="2">Del centro afuera</option><option value="3">De fuera al centro</option></select></label>
+    <div class="sl"><label for="o-sens">Ritmo música</label><input type="range" id="o-sens" min="1" max="100"><output id="o-senso"></output></div>
+    <p class="hint" style="margin-top:8px">Sensibilidad del micrófono propio de la centralita.</p>
+  </div>
+  <div class="card"><h2>Avisos del coche</h2>
+    <p class="hint">Las luces avisan con un color cuando pasa algo. Dependen de que tu centralita esté conectada a esas señales.</p>
+    <div id="warns"></div>
+    <div class="sl"><label for="lim">Límite</label><input type="range" id="lim" min="40" max="150" step="10"><output id="limo"></output></div>
+  </div>
+</section>
+
+<section class="view" id="v-tal">
+  <div class="card"><h2>Detector automático</h2>
+    <p class="hint">Con el coche encendido y la app conectada, prueba uno a uno los protocolos más comunes en cada canal. Las luces deberían alternar rojo y verde: si lo ves, pulsa «¡Han cambiado!».</p>
+    <div id="det"><button id="dgo" class="pri">Empezar a probar</button></div>
+  </div>
+  <div class="card"><h2>1 · Sacar los comandos de la app original</h2>
+    <p class="hint">Activa en Android el registro HCI de Bluetooth en «Habilitado», usa LAMP&amp;FRGN anotando lo que haces, crea un informe de errores y súbelo aquí (el .zip entero o el btsnoop_hci.log). Todo se lee en tu móvil.</p>
+    <input type="file" id="fl" accept=".zip,.log,.cfa,application/zip,application/octet-stream">
+    <div class="row" style="margin-top:10px"><label class="row" style="font-size:14px;color:var(--mute)"><input type="checkbox" id="uq" checked> Solo comandos distintos</label><span class="grow"></span><button id="cp">Copiar resultado</button></div>
+    <p class="hint" id="fls"></p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Seg.</th><th>Handle</th><th>Tipo</th><th>Datos (hex)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+  </div>
+  <div class="card"><h2>2 · Canal de escritura</h2>
+    <p class="hint">Tras conectar, elige la característica a la que se mandan los comandos. Se marca sola la más probable.</p>
+    <div class="chars" id="chars"><p class="hint">Conecta primero.</p></div>
+    <div class="row"><input type="text" id="raw" class="mono" placeholder="7e 00 05 03 ff 00 00 00 ef" style="flex:1 1 220px"><button id="snd">Enviar</button></div>
+    <details><summary>Registro</summary><div class="log" id="log"></div></details>
+  </div>
+  <div class="card"><h2>3 · Protocolo</h2>
+    <p class="hint">Plantillas en hex; vacía = no se envía. Variables: {r} {g} {b}, {br} 0–100, {br255}, {mode}, {speed}, {zone} 01/02, {dir}, {sens}, {id} nº de aviso, {on} 00/01, {limit} km/h, {sum} suma, {xor}. Las de serie son genéricas: sustitúyelas por las del paso 1.</p>
+    <div id="tpls"></div>
+    <div class="tpl"><span>UUID extra</span><input type="text" id="uu" class="mono" placeholder="0000ffe0-0000-1000-8000-00805f9b34fb"></div>
+    <div class="row"><button id="sv" class="pri">Guardar</button><button id="rs">Restaurar</button><button id="ex">Copiar config</button></div>
+    <details><summary>Pegar config</summary><textarea id="imp" class="mono" placeholder='{"tpl":{...}}'></textarea><button id="im">Importar</button></details>
+  </div>
+</section>
+</main>
+
+<nav><div class="wrap"><button data-v="luz" class="sel">Luz</button><button data-v="fx">Efectos</button><button data-v="esc">Escenas</button><button data-v="aj">Ajustes</button><button data-v="tal">Taller</button></div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MODES=[["Color fijo","",0,"Básicos"],["Automático","cycle",1,"Básicos"],["Respiración","breath",2,"Básicos"],["Destello","flash",3,"Básicos"],["Ritmo alegre","flash",4,"Ritmo"],["Ritmo suave","breath",5,"Ritmo"],["Deportivo","flash",6,"Ritmo"],["Brillo mágico","cycle",7,"Color"],["Color de ensueño","cycle",8,"Color"],["Color mágico","cycle",9,"Color"],["Salto 7 colores","flash",14,"Color"],["Ola multicolor","cycle",10,"Movimiento"],["Apertura","cycle",11,"Movimiento"],["Barrido","cycle",12,"Movimiento"],["Cola de cometa","cycle",13,"Movimiento"],["Primavera","breath",15,"Estaciones"],["Verano oceánico","cycle",20,"Estaciones"],["Cuento de otoño","breath",19,"Estaciones"],["Especial 1","cycle",50,"Especiales"],["Especial 2","cycle",51,"Especiales"]];
+const mName=i=>(S.names&&S.names[MODES[i][2]])||MODES[i][0];
+const SFX=[["arco","Arcoíris","linear-gradient(90deg,#f33,#fd0,#3e6,#0cf,#a4f,#f33)"],["resp","Respiración","linear-gradient(90deg,#0000,var(--c),#0000)"],["lat","Latido","linear-gradient(90deg,#300,#f24,#300,#f24,#300)"],["fuego","Fuego","linear-gradient(90deg,#f40,#fa0,#f20)"],["vela","Vela","linear-gradient(90deg,#f80,#fb5,#f90)"],["aurora","Aurora","linear-gradient(90deg,#2f8,#0cf,#93f)"],["oceano","Océano","linear-gradient(90deg,#036,#0bd,#06a)"],["atard","Atardecer","linear-gradient(90deg,#f36,#f80,#a2f)"],["cyber","Neón","linear-gradient(90deg,#f0c,#0ff)"],["poli","Policía","linear-gradient(90deg,#f22 50%,#25f 50%)"],["estrobo","Estrobo","repeating-linear-gradient(90deg,#fff 0 6px,#0000 6px 12px)"],["favs","Mis colores","linear-gradient(90deg,#f33,#0cf,#fd0)"],["musica","Música","repeating-linear-gradient(90deg,var(--c) 0 3px,#0000 3px 7px)"]];
+const WARNS=[[1,"Aviso de radar"],[2,"Exceso de velocidad"],[3,"Ángulo muerto"],[4,"Cinturón sin abrochar"],[5,"Freno de mano"],[6,"Puerta abierta"]];
+const DEF={hello:"2e 81 01 01 {ck}",query:"2e 90 02 7c 00 {ck}",on:"2e 8d 04 00 48 {br} {br} {ck}",off:"2e 8d 04 00 08 {br} {br} {ck}",bright:"2e 8d 04 00 {pw} {br} {br} {ck}",color:"2e 8d 08 01 08 {r} {g} {b} {r2} {g2} {b2} {ck}",colormode:"2e 8d 05 02 30 00 {var} {spd10} {ck}",mode:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",speed:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",ack:"ff",dir:"",sens:"",warn:""};
+const TPLN={hello:"Saludo",query:"Consultar",ack:"Confirmar",colormode:"Modo color",on:"Encender",off:"Apagar",color:"Color",bright:"Brillo",mode:"Efecto",speed:"Velocidad",dir:"Dirección",sens:"Ritmo",warn:"Aviso"};
+const UUIDS=[0xae3a,0xaf30,0xffe0,0xffe5,0xfff0,0xffd0,0xffd5,0xff00,0xffb0,0xae00,0xae30,0xfee7,0x1910,0xfe59,0xa950,0x18f0,0xfff3,0xffa0,0xffc0,0xfd00,0x00ff,0xa000,0xfa00,0xff10,0xfee9,0xfe00,0xfff1,0xffe1,0x1800,0x1801,0x180a,
+  "6e400001-b5a3-f393-e0a9-e50e24dcca9e","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000fee9-0000-1000-8000-00805f9b34fb","d44bc439-abfd-45a2-b575-925416129600","00010203-0405-0607-0809-0a0b0c0d1910","0000a950-0000-1000-8000-00805f9b34fb"];
+const PROTOS=[
+  ["LAMP&FRGN (tu centralita)",{...DEF}],
+  ["ELK-BLEDOM (A)",{on:"7e 00 04 f0 00 01 ff 00 ef",off:"7e 00 04 00 00 00 ff 00 ef",color:"7e 00 05 03 {r} {g} {b} 00 ef",bright:"7e 00 01 {br} 00 00 00 00 ef",mode:"7e 00 03 {mode} 03 00 00 00 ef",speed:"7e 00 02 {speed} 00 00 00 00 ef"}],
+  ["ELK-BLEDOM (B)",{on:"7e 04 04 f0 00 01 ff 00 ef",off:"7e 04 04 00 00 00 ff 00 ef",color:"7e 07 05 03 {r} {g} {b} 10 ef",bright:"7e 04 01 {br} 01 ff ff 00 ef",mode:"7e 05 03 {mode} 03 ff ff 00 ef",speed:"7e 04 02 {speed} ff ff ff 00 ef"}],
+  ["Triones / HappyLighting",{on:"cc 23 33",off:"cc 24 33",color:"56 {r} {g} {b} 00 f0 aa",bright:"",mode:"",speed:""}],
+  ["Magic Home BLE",{on:"cc 23 33",off:"cc 24 33",color:"31 {r} {g} {b} 00 f0 0f {sum}",bright:"",mode:"",speed:""}],
+  ["MohuanLED / BJ_LED",{on:"69 96 02 01 01",off:"69 96 02 01 00",color:"69 96 05 02 {r} {g} {b}",bright:"",mode:"",speed:""}],
+  ["SP110E",{on:"",off:"",color:"{r} {g} {b} 1e",bright:"{br255} 00 00 2a",mode:"",speed:""}],
+  ["Govee BLE",{on:"33 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 {xor}",off:"33 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 {xor}",color:"33 05 02 {r} {g} {b} 00 00 00 00 00 00 00 00 00 00 00 00 00 {xor}",bright:"",mode:"",speed:""}],
+  ["Trama corta 7e",{on:"7e 04 04 01 ff ff ff 00 ef",off:"7e 04 04 00 ff ff ff 00 ef",color:"7e 07 05 03 {r} {g} {b} 00 ef",bright:"",mode:"",speed:""}],
+  ["Coche aa55",{on:"aa 55 01 01 {sum}",off:"aa 55 01 00 {sum}",color:"aa 55 03 {r} {g} {b} {sum}",bright:"",mode:"",speed:""}],
+  ["RGB puro",{on:"",off:"",color:"{r} {g} {b}",bright:"",mode:"",speed:""}]];
+const SCN0=[{n:"Noche tranquila",z1:[255,120,30],z2:[255,90,20],br:30,mode:-1,fx:"",speed:30},{n:"Deportivo",z1:[255,20,20],z2:[255,255,255],br:90,mode:-1,fx:"",speed:50},{n:"Relax azul",z1:[0,120,255],z2:[0,200,255],br:50,mode:-1,fx:"oceano",speed:25},{n:"Fiesta",z1:[255,0,200],z2:[0,255,255],br:100,mode:-1,fx:"musica",speed:70}];
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const OPT0={timer:0,auto:true,restore:true,link:"free",hap:true,night:{on:false,from:"22:00",to:"07:00",max:30},gain:[100,100,100],gam:false,dir:0,sens:60,mic:60,warn:{},limit:120};
+const S=Object.assign({h:192,s:1,br:80,zone:0,mode:-1,fx:"",speed:50,on:true,z1:[0,200,255],z2:[0,200,255],favs:["#ff2a2a","#ff8a00","#ffe600","#22e06b","#00c8ff","#2b4bff","#c43bff","#ffffff"],scenes:SCN0},load("la-state",{}));
+S.opt=Object.assign({},OPT0,S.opt||{});S.opt.night=Object.assign({},OPT0.night,S.opt.night);
+if(typeof S.mode!=="number"||S.mode>=MODES.length)S.mode=-1;
+let cfg=Object.assign({tpl:{...DEF},uuid:""},load("la-cfg",{}));cfg.tpl=Object.assign({...DEF},cfg.tpl);
+if((cfg.v||0)<2){cfg.tpl={...DEF};cfg.v=2;delete cfg.char;save("la-cfg",cfg)}
+let dev=null,wch=null,chars=[];
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600)};
+const log=m=>{const l=$("log");l.textContent=(new Date().toLocaleTimeString()+"  "+m+"\n"+l.textContent).slice(0,6000)};
+const buzz=()=>{if(S.opt.hap&&navigator.vibrate)try{navigator.vibrate(8)}catch(e){}};
+const h2=n=>Math.max(0,Math.min(255,Math.round(n))).toString(16).padStart(2,"0");
+const toHex=a=>[...a].map(h2).join(" ");
+const rgbHex=c=>"#"+c.map(h2).join("").toUpperCase();
+const hexRgb=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));
+function hsv(h,s,v=1){h=((h%360)+360)%360;const f=n=>{const k=(n+h/60)%6;return 255*v*(1-s*Math.max(0,Math.min(k,4-k,1)))};return[f(5),f(3),f(1)].map(Math.round)}
+function toHsv([r,g,b]){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let h=0;if(d){h=M==r?((g-b)/d)%6:M==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return{h,s:M?d/M:0}}
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+const scale=(c,v)=>c.map(x=>x*v);
+
+/* ---------- comandos ---------- */
+function build(t,v){
+  let s=t.replace(/\{(r|g|b|r2|g2|b2|br|br255|mode|speed|spd10|var|pw|zone|dir|sens|id|on|limit)\}/g,(_,k)=>h2(v[k]??0)).replace(/\s+/g,"");
+  const out=[];let i=0;
+  while(i<s.length){
+    if(s.startsWith("{sum}",i)){out.push(out.reduce((a,b)=>a+b,0)&255);i+=5;continue}
+    if(s.startsWith("{ck}",i)){out.push((255-(out.slice(1).reduce((a,b)=>a+b,0)&255))&255);i+=4;continue}
+    if(s.startsWith("{xor}",i)){out.push(out.reduce((a,b)=>a^b,0));i+=5;continue}
+    const b=parseInt(s.slice(i,i+2),16);if(isNaN(b))throw new Error("Hex no válido en plantilla");out.push(b);i+=2}
+  return new Uint8Array(out)}
+let busy=false,queue=[];
+async function write(bytes,key){
+  if(!wch)return;
+  const k=key||"x"+Math.random();const j=queue.findIndex(q=>q.k===k);
+  if(j>=0)queue[j].b=bytes;else queue.push({k,b:bytes});
+  if(busy)return;busy=true;
+  try{while(queue.length){const {b}=queue.shift();
+    if(wch.properties.writeWithoutResponse&&wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(b);else await wch.writeValue(b);
+    if(!fxRun)log("→ "+toHex(b));await new Promise(r=>setTimeout(r,40))}}
+  catch(e){log("Error: "+e.message);toast("No se pudo enviar: "+e.message);queue=[]}
+  busy=false}
+const night=()=>{const o=S.opt.night;if(!o.on)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=t=>{const[a,b]=t.split(":").map(Number);return a*60+b},f=p(o.from),to=p(o.to);return f<=to?m>=f&&m<to:m>=f||m<to};
+const effBr=()=>night()?Math.min(S.br,S.opt.night.max):S.br;
+const out=c=>c.map((x,i)=>{let v=Math.max(0,Math.min(255,x))*S.opt.gain[i]/100;if(S.opt.gam)v=255*Math.pow(v/255,2.2);return v});
+function send(kind,extra={},key){
+  const t=cfg.tpl[kind];if(!t)return false;
+  const c=out(S.zone==2?S.z2:S.z1);
+  const v={r:c[0],g:c[1],b:c[2],br:effBr(),br255:Math.round(effBr()*2.55),mode:S.mode>=0?MODES[S.mode][2]:0,speed:S.speed,spd10:Math.max(1,Math.round(S.speed/10)),var:S.var||0,pw:S.on?0x48:0x08,r2:c[0],g2:c[1],b2:c[2],zone:S.zone,dir:S.opt.dir,sens:S.opt.sens,limit:S.opt.limit,...extra};
+  try{const b=build(t,v);if(b.length)write(b,key||kind);return true}catch(e){toast(e.message);return false}}
+let hwSent=-1;
+function sendColors(c1,c2){
+  const t=cfg.tpl.color||"";
+  if(cfg.tpl.colormode&&hwSent!==0&&!fxRun){send("colormode",{},"cm");hwSent=0}
+  else if(cfg.tpl.colormode&&fxRun&&hwSent!==0){send("colormode",{},"cm");hwSent=0}
+  const a=out(c1),b=out(c2);
+  if(t.includes("{r2}"))send("color",{r:a[0],g:a[1],b:a[2],r2:b[0],g2:b[1],b2:b[2]},"c1");
+  else if(t.includes("{zone}")){send("color",{r:a[0],g:a[1],b:a[2],zone:1},"c1");send("color",{r:b[0],g:b[1],b:b[2],zone:2},"c2")}
+  else send("color",{r:a[0],g:a[1],b:a[2]},"c1")}
+
+/* ---------- vista ---------- */
+let lastFx=[null,null];
+function preview(c1,c2,lvl){const r=document.documentElement.style;r.setProperty("--z1",rgbHex(c1.map(Math.round)));r.setProperty("--z2",rgbHex(c2.map(Math.round)));if(lvl!=null)r.setProperty("--lvl",lvl.toFixed(2))}
+function paint(){
+  const r=document.documentElement.style,cur=S.zone==2?S.z2:S.z1;
+  if(!fxRun)preview(S.z1,S.z2,.25+effBr()/100*.75);
+  r.setProperty("--c",rgbHex(cur));
+  const hw=S.mode>=0&&!S.fx?MODES[S.mode][1]:"";
+  $("cab").className="cab"+(S.on?"":" off")+(hw?" a-"+hw:"");
+  $("pw").classList.toggle("on",S.on);
+  $("br").value=S.br;$("bro").value=S.br+(night()&&S.br>S.opt.night.max?" ☾":"");$("sp").value=S.speed;$("spo").value=S.speed;
+  if(document.activeElement!==$("hexin"))$("hexin").value=rgbHex(cur);
+  const name=!S.on?"Apagado":S.fx?SFX.find(x=>x[0]==S.fx)[1]:S.mode>=0?mName(S.mode):"Color fijo";
+  $("bdg").innerHTML="<b>"+esc(name)+"</b> · "+["todas las zonas","zona 1","zona 2"][S.zone];
+  document.querySelectorAll("#zones button").forEach(b=>b.classList.toggle("sel",+b.dataset.z==S.zone));
+  document.querySelectorAll("#modes button").forEach((b,i)=>b.classList.toggle("sel",i==S.mode&&!S.fx));
+  document.querySelectorAll("#vars button").forEach(b=>b.classList.toggle("sel",+b.dataset.v==(S.var||0)));
+  document.querySelectorAll("#sfx button").forEach(b=>b.classList.toggle("sel",b.dataset.f==S.fx));
+  $("micbox").hidden=S.fx!=="musica";
+  const w=$("wheel").clientWidth,a=S.h*Math.PI/180,rad=S.s*w/2;
+  Object.assign($("knob").style,{left:w/2+Math.cos(a)*rad+"px",top:w/2+Math.sin(a)*rad+"px",background:rgbHex(cur)});
+  $("sw").innerHTML=S.favs.map((f,i)=>`<button data-i="${i}" style="background:${esc(f)}" aria-label="Color ${esc(f)}"></button>`).join("")+`<button class="add" id="addf" aria-label="Guardar color actual">+</button>`;
+  save("la-state",S)}
+function drawWheel(){
+  const c=$("wc"),x=c.getContext("2d"),R=c.width/2;
+  const g=x.createConicGradient(0,R,R);for(let i=0;i<=6;i++)g.addColorStop(i/6,`hsl(${i*60},100%,50%)`);
+  x.fillStyle=g;x.beginPath();x.arc(R,R,R,0,7);x.fill();
+  const w=x.createRadialGradient(R,R,0,R,R,R);w.addColorStop(0,"#fff");w.addColorStop(1,"#fff0");x.fillStyle=w;x.fill()}
+function linked(rgb){const{h,s}=toHsv(rgb);const l=S.opt.link;return l=="same"?rgb:l=="comp"?hsv(h+180,s):l=="ana"?hsv(h+40,s):null}
+function setColor(rgb,push=true){
+  const l=linked(rgb);
+  if(S.zone==0){S.z1=rgb;S.z2=l||rgb}
+  else if(S.zone==1){S.z1=rgb;if(l)S.z2=l}
+  else S.z2=rgb;
+  stopFx();S.mode=-1;paint();if(push)sendColors(S.z1,S.z2)}
+function pick(e){
+  const r=$("wheel").getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+  S.h=(Math.atan2(dy,dx)*180/Math.PI+360)%360;S.s=Math.min(1,Math.hypot(dx,dy)/(r.width/2));setColor(hsv(S.h,S.s))}
+const wh=$("wheel");
+wh.addEventListener("pointerdown",e=>{wh.setPointerCapture(e.pointerId);pick(e)});
+wh.addEventListener("pointermove",e=>{if(wh.hasPointerCapture(e.pointerId))pick(e)});
+wh.addEventListener("pointerup",buzz);
+$("hexin").addEventListener("change",e=>{let v=e.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return toast("Escribe un color como #FF8800");const c=hexRgb(v);Object.assign(S,toHsv(c));setColor(c)});
+document.querySelector(".quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+  const c=b.dataset.q=="warm"?[255,170,90]:b.dataset.q=="cold"?[220,235,255]:hsv(Math.random()*360,.7+Math.random()*.3);Object.assign(S,toHsv(c));setColor(c)});
+$("br").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright")});
+$("sp").addEventListener("input",e=>{S.speed=+e.target.value;paint();if(!S.fx&&S.mode>=0)send("speed")});
+$("zones").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();S.zone=+b.dataset.z;Object.assign(S,toHsv(S.zone==2?S.z2:S.z1));paint()});
+$("pw").addEventListener("click",()=>{buzz();S.on=!S.on;if(!S.on)stopFx(true);else if(S.fx)startFx(S.fx);paint();send(S.on?"on":"off");if(!S.on)clearTimer()});
+$("vars").innerHTML=[0,1,2,3,4,5,6].map(i=>`<button data-v="${i}">${i+1}</button>`).join("");
+$("vars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();S.var=+b.dataset.v;paint();if(S.mode>=0&&!S.fx)send("mode")});
+function renderModes(){const gs=[...new Set(MODES.map(m=>m[3]))];
+  $("modes").innerHTML=gs.map(g=>`<div class="grp">${esc(g)}</div><div class="modes">`+MODES.map((m,i)=>m[3]===g?`<button data-i="${i}">${esc(mName(i))}</button>`:"").join("")+"</div>").join("");paint()}
+let mlp=null,renI=-1;
+$("modes").addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-i]");if(!b)return;mlp=setTimeout(()=>{mlp=-1;renI=+b.dataset.i;$("ren").hidden=false;$("renin").value=mName(renI);$("renin").focus();buzz()},650)});
+$("modes").addEventListener("pointerup",()=>{if(mlp!==-1)clearTimeout(mlp)});
+$("modes").addEventListener("pointerleave",()=>{if(mlp!==-1)clearTimeout(mlp)});
+$("renok").addEventListener("click",()=>{const v=$("renin").value.trim().slice(0,30);S.names=S.names||{};if(v)S.names[MODES[renI][2]]=v;else delete S.names[MODES[renI][2]];$("ren").hidden=true;renderModes()});
+$("renx").addEventListener("click",()=>{$("ren").hidden=true});
+$("renin").addEventListener("keydown",e=>{if(e.key==="Enter")$("renok").click()});
+$("modes").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;if(mlp===-1){mlp=null;return}buzz();stopFx();S.mode=+b.dataset.i;S.on=true;paint();hwSent=MODES[S.mode][2];if(!send("mode"))toast("Falta el comando de efecto (Taller)")});
+$("sfx").innerHTML=SFX.map(f=>`<button data-f="${f[0]}">${esc(f[1])}<i style="background:${f[2]}"></i></button>`).join("");
+$("sfx").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+  if(S.fx===b.dataset.f){stopFx();paint();sendColors(S.z1,S.z2);return}
+  S.mode=-1;S.on=true;startFx(b.dataset.f);paint()});
+let lp;
+$("sw").addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-i]");if(!b)return;lp=setTimeout(()=>{S.favs.splice(+b.dataset.i,1);lp=-1;paint();toast("Color borrado")},650)});
+$("sw").addEventListener("pointerup",()=>{if(lp!==-1)clearTimeout(lp)});
+$("sw").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(b.id=="addf"){const c=rgbHex(S.zone==2?S.z2:S.z1);if(!S.favs.includes(c))S.favs.push(c);paint();return}
+  if(lp===-1){lp=0;return}const rgb=hexRgb(S.favs[+b.dataset.i]);Object.assign(S,toHsv(rgb));setColor(rgb)});
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x==b));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("sel",v.id=="v-"+b.dataset.v));scrollTo(0,0)});
+
+/* ---------- efectos del móvil ---------- */
+let fxRun=null,fxT0=0,lastSend=0,noise=[.8,.8],mic=null,favI=0;
+function frame(f,t){
+  const sf=.15+S.speed/100*2.2,base=S.z1,b2=S.z2,T=t*sf;
+  const flick=i=>{noise[i]+= (Math.random()-.5)*.35;noise[i]=Math.max(.45,Math.min(1,noise[i]));return noise[i]};
+  switch(f){
+    case"arco":return[hsv(T*60,1),hsv(T*60+90,1)];
+    case"resp":{const v=.08+.92*(.5-.5*Math.cos(T*2));return[scale(base,v),scale(b2,v)]}
+    case"lat":{const p=(T*.9)%1,v=p<.12?Math.sin(p/.12*Math.PI):p>.2&&p<.32?.7*Math.sin((p-.2)/.12*Math.PI):0;return[scale(base,.06+.94*v),scale(b2,.06+.94*v)]}
+    case"fuego":{const a=flick(0),b=flick(1);return[hsv(8+a*22,1,a),hsv(5+b*20,1,b)]}
+    case"vela":{const a=flick(0);return[hsv(28,.85,a*.9),hsv(26,.9,a*.75)]}
+    case"aurora":{const h=200+80*Math.sin(T*.7),h2_=150+70*Math.sin(T*.5+2);return[hsv(h,.9,.7+.3*Math.sin(T*1.3)),hsv(h2_,.9,.7+.3*Math.cos(T))]}
+    case"oceano":return[hsv(195+15*Math.sin(T),1,.55+.45*Math.sin(T*1.7)**2),hsv(205+15*Math.cos(T*.8),1,.55+.45*Math.cos(T*1.4)**2)];
+    case"atard":{const k=.5+.5*Math.sin(T*.6);return[mix([255,60,90],[255,140,0],k),mix([160,40,255],[255,60,90],k)]}
+    case"cyber":{const k=.5+.5*Math.sin(T*1.5);return[mix([255,0,200],[0,240,255],k),mix([0,240,255],[255,0,200],k)]}
+    case"poli":{const p=Math.floor(T*4)%4,on=p%2==0,red=p<2;return red?[on?[255,0,0]:[0,0,0],[0,30,255]]:[[255,0,0],on?[0,30,255]:[0,0,0]]}
+    case"estrobo":{const on=Math.floor(T*10)%2==0;return[on?[255,255,255]:[0,0,0],on?[255,255,255]:[0,0,0]]}
+    case"favs":{const L=S.favs.length||1,x=(T*.4)%L,i=Math.floor(x),k=x-i,c=S.favs.map(hexRgb);if(!c.length)return[base,b2];const a=c[i%L],b=c[(i+1)%L],cc=c[(i+2)%L];return[mix(a,b,k),mix(b,cc,k)]}
+    case"musica":{if(!mic)return[scale(base,.1),scale(b2,.1)];const d=mic.d;mic.an.getByteFrequencyData(d);
+      let lo=0,all=0;for(let i=0;i<d.length;i++){all+=d[i];if(i<8)lo+=d[i]}
+      const g=.4+S.opt.mic/100*3,lev=Math.min(1,all/d.length/255*g*2.2),bass=Math.min(1,lo/8/255*g);
+      mic.lv=Math.max(lev,mic.lv*.86);if(bass>.75&&t-mic.pk>.25){mic.pk=t;mic.h+=37+Math.random()*60}
+      $("mtr").style.width=(mic.lv*100)+"%";const v=.05+.95*mic.lv;return[hsv(mic.h,1,v),hsv(mic.h+150,1,Math.min(1,v*1.1))]}
+  }
+  return[base,b2]}
+function loop(now){
+  if(!fxRun)return;const t=(now-fxT0)/1000;let [c1,c2]=frame(fxRun,t);
+  if(S.opt.link=="same")c2=c1;
+  const lv=.25+effBr()/100*.75;preview(c1,c2,lv);
+  if(now-lastSend>70){lastSend=now;sendColors(c1,c2)}
+  requestAnimationFrame(loop)}
+async function startFx(f){
+  stopFx(true);S.fx=f;
+  if(f==="musica"){
+    try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+      const ac=new AudioContext(),an=ac.createAnalyser();an.fftSize=256;an.smoothingTimeConstant=.6;ac.createMediaStreamSource(st).connect(an);
+      mic={st,ac,an,d:new Uint8Array(an.frequencyBinCount),lv:0,pk:0,h:S.h}}
+    catch(e){toast("Sin acceso al micrófono: "+(e.message||e));S.fx="";paint();return}}
+  if(S.fx!==f)return;
+  fxRun=f;fxT0=performance.now();noise=[.8,.8];requestAnimationFrame(loop);paint()}
+function stopFx(keep){fxRun=null;if(mic){try{mic.st.getTracks().forEach(t=>t.stop());mic.ac.close()}catch(e){}mic=null}if(!keep)S.fx="";
+  if(document.documentElement)preview(S.z1,S.z2,.25+effBr()/100*.75)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.fx&&S.on&&!fxRun&&S.fx!=="musica")startFx(S.fx)});
+
+/* ---------- escenas ---------- */
+function renderScn(){
+  $("scn").innerHTML=S.scenes.length?S.scenes.map((s,i)=>`<div class="scn"><span class="pv" style="background:linear-gradient(90deg,${rgbHex(s.z1)} 50%,${rgbHex(s.z2)} 50%)"></span><b>${esc(s.n)}</b><button class="sm" data-a="${i}">Aplicar</button><button class="sm" data-d="${i}" aria-label="Borrar ${esc(s.n)}">✕</button></div>`).join(""):'<p class="hint">Aún no hay escenas.</p>'}
+$("scn").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+  if(b.dataset.d!=null){S.scenes.splice(+b.dataset.d,1);renderScn();paint();return}
+  const s=S.scenes[+b.dataset.a];stopFx();Object.assign(S,{z1:[...s.z1],z2:[...s.z2],br:s.br,speed:s.speed,mode:s.mode??-1,on:true});Object.assign(S,toHsv(S.z1));
+  send("on");send("bright");
+  if(s.fx)startFx(s.fx);else if(S.mode>=0)send("mode");else sendColors(S.z1,S.z2);paint();toast("Escena: "+s.n)});
+$("scns").addEventListener("click",()=>{const n=$("scnn").value.trim()||"Escena "+(S.scenes.length+1);S.scenes.push({n,z1:[...S.z1],z2:[...S.z2],br:S.br,mode:S.mode,fx:S.fx,speed:S.speed});$("scnn").value="";renderScn();paint();toast("Escena guardada")});
+
+/* ---------- ajustes ---------- */
+let tmrEnd=0,tmrI=null;
+function clearTimer(){tmrEnd=0;clearInterval(tmrI);$("tmr").textContent="";$("tmrs").textContent="Desactivado";$("tmsel").value="0"}
+function tick(){const r=tmrEnd-Date.now();if(r<=0){clearTimer();S.on=false;stopFx(true);paint();send("off");toast("Temporizador: luces apagadas");return}
+  const m=Math.floor(r/60000),s=Math.floor(r/1000)%60,txt=`⏻ ${m}:${String(s).padStart(2,"0")}`;$("tmr").textContent=txt;$("tmrs").textContent="Se apagan en "+txt.slice(2)}
+$("tmsel").addEventListener("change",e=>{const m=+e.target.value;clearInterval(tmrI);if(!m)return clearTimer();tmrEnd=Date.now()+m*60000;tick();tmrI=setInterval(tick,1000)});
+const bindChk=(id,get,set)=>{const el=$(id);el.checked=get();el.addEventListener("change",()=>{set(el.checked);buzz();paint()})};
+const bindRange=(id,get,set,fmt=v=>v)=>{const el=$(id),o=$(id+"o");el.value=get();o.value=fmt(get());el.addEventListener("input",()=>{set(+el.value);o.value=fmt(+el.value);paint()})};
+bindChk("o-auto",()=>S.opt.auto,v=>{S.opt.auto=v;if(!v)clearTimeout(retryT)});
+$("forget").addEventListener("click",()=>{delete cfg.devName;save("la-cfg",cfg);renderAuto();toast("Olvidado. La próxima vez elige tus luces en la lista.")});
+$("other").addEventListener("click",()=>{connect.any=true;if(dev&&dev.gatt.connected){manualOff=true;dev.gatt.disconnect()}connect()});
+bindChk("o-restore",()=>S.opt.restore,v=>S.opt.restore=v);
+bindChk("o-hap",()=>S.opt.hap,v=>S.opt.hap=v);
+bindChk("o-gam",()=>S.opt.gam,v=>{S.opt.gam=v;if(!fxRun)sendColors(S.z1,S.z2)});
+bindChk("n-on",()=>S.opt.night.on,v=>{S.opt.night.on=v;send("bright")});
+$("o-link").value=S.opt.link;$("o-link").addEventListener("change",e=>{S.opt.link=e.target.value;const l=linked(S.z1);if(l){S.z2=l;if(!fxRun)sendColors(S.z1,S.z2)}paint()});
+$("n-from").value=S.opt.night.from;$("n-to").value=S.opt.night.to;
+$("n-from").addEventListener("change",e=>{S.opt.night.from=e.target.value||"22:00";paint();send("bright")});
+$("n-to").addEventListener("change",e=>{S.opt.night.to=e.target.value||"07:00";paint();send("bright")});
+bindRange("n-max",()=>S.opt.night.max,v=>{S.opt.night.max=v;send("bright")},v=>v+"%");
+[0,1,2].forEach(i=>bindRange("g"+i,()=>S.opt.gain[i],v=>{S.opt.gain[i]=v;if(!fxRun)sendColors(S.z1,S.z2)},v=>v+"%"));
+$("gtest").addEventListener("click",()=>{Object.assign(S,toHsv([255,255,255]));setColor([255,255,255])});
+$("greset").addEventListener("click",()=>{S.opt.gain=[100,100,100];[0,1,2].forEach(i=>{$("g"+i).value=100;$("g"+i+"o").value="100%"});paint();sendColors(S.z1,S.z2)});
+$("o-dir").value=S.opt.dir;$("o-dir").addEventListener("change",e=>{S.opt.dir=+e.target.value;paint();if(!send("dir"))toast("Falta el comando de dirección (Taller)")});
+bindRange("o-sens",()=>S.opt.sens,v=>{S.opt.sens=v;send("sens")});
+bindRange("mg",()=>S.opt.mic,v=>S.opt.mic=v);
+$("warns").innerHTML=WARNS.map(([id,n])=>`<label class="tg"><span>${esc(n)}</span><input type="checkbox" data-w="${id}"></label>`).join("");
+$("warns").querySelectorAll("input").forEach(el=>{const id=+el.dataset.w;el.checked=!!S.opt.warn[id];
+  el.addEventListener("change",()=>{S.opt.warn[id]=el.checked;buzz();paint();if(!send("warn",{id,on:el.checked?1:0},"w"+id))toast("Falta el comando de avisos (Taller)")})});
+bindRange("lim",()=>S.opt.limit,v=>{S.opt.limit=v;if(S.opt.warn[2])send("warn",{id:2,on:1},"w2")},v=>v+" km/h");
+
+/* ---------- Bluetooth ---------- */
+function onNotif(c,v){
+  log("← "+c.uuid.slice(4,8)+": "+toHex(v));
+  if(v[0]!==0x2e)return;
+  if(cfg.tpl.ack)try{write(build(cfg.tpl.ack,{}),"ack"+Math.random())}catch(e){}
+  if(v[1]===0x7c&&v[3]===0x00&&v.length>=7){S.on=!!(v[4]&0x40);if(v[5]>0&&v[5]<=100)S.br=v[5];paint()}
+}
+function setStatus(t,on){$("st").textContent=t;$("dot").classList.toggle("on",!!on);$("cn").textContent=on?"Desconectar":"Conectar";$("cn").classList.toggle("pri",!on)}
+let manualOff=false,retryT=null,watching=false;
+const optSvc=()=>{const o=[...UUIDS];if(cfg.uuid.trim())o.push(cfg.uuid.trim().toLowerCase());return o};
+function btErr(e){const m=String(e.message||e);setStatus("Sin conectar",false);
+  toast(/globally disabled/i.test(m)?"Este navegador tiene el Bluetooth web desactivado. Usa Google Chrome.":/permission|policy|allowed|disallowed/i.test(m)?"Aquí el navegador bloquea Bluetooth. Ábrela desde su propia dirección en Chrome.":/cancel/i.test(m)?"Búsqueda cancelada":m)}
+async function setupDevice(d){
+  if(dev!==d){dev=d;dev.addEventListener("gattserverdisconnected",onDisc)}
+  clearTimeout(retryT);setStatus("Conectando con "+(dev.name||"dispositivo")+"…");
+  const srv=await dev.gatt.connect();chars=[];
+  for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){chars.push(c);
+    if(c.properties.notify){try{await c.startNotifications();c.addEventListener("characteristicvaluechanged",ev=>onNotif(c,new Uint8Array(ev.target.value.buffer)))}catch(e){}}}
+  const wr=chars.filter(c=>c.properties.write||c.properties.writeWithoutResponse);
+  const pref=["ffe1","fff3","ffe9","ffd9","ae01","fff2","ff01","ffb2"];
+  wch=wr.find(c=>c.uuid.slice(4,8)=="ae01"&&c.service.uuid.slice(4,8)=="ae30")||wr.find(c=>pref.includes(c.uuid.slice(4,8)))||wr[0]||null;
+  if(cfg.char)wch=wr.find(c=>c.uuid==cfg.char)||wch;
+  if(dev.name&&cfg.devName!==dev.name){cfg.devName=dev.name;save("la-cfg",cfg)}
+  renderChars();renderAuto();setStatus((dev.name||"Dispositivo")+(wch?` · ${wr.length} canal${wr.length>1?"es":""}`:" · sin canal de escritura"),true);
+  if(!wch)return toast("Conectado, pero no encuentro dónde escribir. Mira el Taller.");
+  send("hello",{},"hello");send("query",{},"q");hwSent=-1;
+  if(S.opt.restore){send(S.on?"on":"off");if(S.on){send("bright");if(S.fx)startFx(S.fx);else if(S.mode>=0)send("mode");else sendColors(S.z1,S.z2)}}
+  buzz()}
+function onDisc(){wch=null;queue=[];
+  if(manualOff||!S.opt.auto){setStatus("Desconectado",false);return}
+  setStatus("Buscando las luces…",false);$("cn").textContent="Conectar";retry(4000)}
+function retry(ms){clearTimeout(retryT);retryT=setTimeout(async()=>{if(!dev||dev.gatt.connected||manualOff)return;
+  try{await setupDevice(dev)}catch(e){setStatus("Buscando las luces…",false);retry(Math.min(ms*1.5,15000))}},ms)}
+async function connect(){
+  if(dev&&dev.gatt.connected){manualOff=true;clearTimeout(retryT);dev.gatt.disconnect();return}
+  if(!navigator.bluetooth){toast("Este navegador no tiene Bluetooth web. Abre la app en Google Chrome.");return}
+  manualOff=false;
+  try{
+    if(dev&&!dev.gatt.connected){try{await setupDevice(dev);return}catch(e){}}
+    const o={optionalServices:optSvc()};
+    if(cfg.devName&&!connect.any)o.filters=[{name:cfg.devName}];else o.acceptAllDevices=true;
+    connect.any=false;
+    await setupDevice(await navigator.bluetooth.requestDevice(o));
+  }catch(e){btErr(e)}}
+async function autoStart(){
+  if(!navigator.bluetooth||!S.opt.auto||!cfg.devName)return;
+  if(navigator.bluetooth.getDevices){
+    try{const list=await navigator.bluetooth.getDevices();const d=list.find(x=>x.name===cfg.devName)||list[0];
+      if(d){setStatus("Buscando las luces…",false);
+        try{await setupDevice(d);return}catch(e){}
+        if(d.watchAdvertisements&&!watching){watching=true;d.addEventListener("advertisementreceived",async()=>{if(!d.gatt.connected&&!manualOff){try{await setupDevice(d)}catch(e){}}});try{await d.watchAdvertisements()}catch(e){}}
+        dev=d;d.addEventListener("gattserverdisconnected",onDisc);retry(5000);return}}catch(e){}}
+  firstTouch=true;setStatus("Toca la pantalla para conectar",false)}
+let firstTouch=false;
+document.addEventListener("pointerup",e=>{if(!firstTouch||e.target.closest("#cn"))return;firstTouch=false;if(!(dev&&dev.gatt.connected))connect()},true);
+function renderAuto(){const el=$("autoinfo");if(!el)return;
+  const full=!!(navigator.bluetooth&&navigator.bluetooth.getDevices);
+  el.textContent=!cfg.devName?"Conéctate una vez y la app recordará tus luces.":full?`Recordando «${cfg.devName}»: se conecta sola al abrir y al volver a estar cerca.`:`Recordando «${cfg.devName}»: se reconecta sola si se corta. Al abrir la app, el primer toque en la pantalla abre la conexión (solo hay que elegirla).`}
+function renderChars(){
+  const wr=chars.filter(c=>c.properties.write||c.properties.writeWithoutResponse);
+  $("chars").innerHTML=wr.length?wr.map((c,i)=>`<div data-i="${i}" class="${c==wch?"sel":""}">${esc(c.service.uuid.slice(4,8))} › ${esc(c.uuid)}${c.properties.writeWithoutResponse?" · sin resp.":""}</div>`).join(""):'<p class="hint">El dispositivo no expone características escribibles en los servicios conocidos. Añade su UUID abajo.</p>';
+  $("chars").onclick=e=>{const d=e.target.closest("div[data-i]");if(!d)return;wch=wr[+d.dataset.i];cfg.char=wch.uuid;save("la-cfg",cfg);renderChars()}}
+$("cn").addEventListener("click",connect);
+$("snd").addEventListener("click",()=>{try{const b=build($("raw").value,{});if(!wch)return toast("Conecta primero");write(b)}catch(e){toast(e.message)}});
+
+/* ---------- detector ---------- */
+let det=null;
+function detCombos(){const wr=chars.filter(c=>c.properties.write||c.properties.writeWithoutResponse);const out=[];wr.forEach(c=>PROTOS.forEach(p=>out.push({c,p})));return out}
+function detStop(){if(det){clearInterval(det.iv);det=null}}
+function detShow(){
+  if(!det){$("det").innerHTML='<button id="dgo" class="pri">Empezar a probar</button>';return}
+  const {i,list}=det,x=list[i];
+  $("det").innerHTML=`<p style="margin:0 0 4px"><b>Prueba ${i+1} de ${list.length}</b></p><p class="hint" style="margin:0 0 10px">${esc(x.p[0])} · canal ${esc(x.c.uuid.slice(4,8))}</p>
+  <div class="row"><button id="dyes" class="pri">¡Han cambiado!</button><button id="dno">No, siguiente</button><button id="dback">Anterior</button><button id="dend">Parar</button></div>`}
+async function detRun(){
+  clearInterval(det.iv);const list=det.list,x=list[det.i];wch=x.c;
+  const t=x.p[1];let red=true;
+  const fire=()=>{try{if(t.on)write(build(t.on,{}),"on");if(t.bright)write(build(t.bright,{br:100,br255:255}),"br");write(build(t.color,{r:red?255:0,g:red?0:255,b:0}),"c");red=!red}catch(e){log("Error: "+e.message)}};
+  fire();det.iv=setInterval(fire,1200);detShow()}
+function detStart(){
+  if(!wch&&!chars.length)return toast("Conecta primero con el botón de arriba");
+  const list=detCombos();if(!list.length)return toast("No hay canales escribibles: hace falta el UUID de su servicio");
+  stopFx();det={i:0,list,iv:0};detRun()}
+$("det").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+  if(b.id=="dgo")return detStart();
+  if(b.id=="dend"){clearInterval(det.iv);det=null;detShow();return}
+  clearInterval(det.iv);
+  if(b.id=="dyes"){const x=det.list[det.i];cfg.tpl=Object.assign({...DEF},{dir:"",sens:"",warn:""},x.p[1]);cfg.char=x.c.uuid;save("la-cfg",cfg);renderTpl();renderChars();det=null;detShow();
+    $("det").insertAdjacentHTML("afterbegin",`<p class="hint">Guardado: ${esc(x.p[0])} en el canal ${esc(x.c.uuid.slice(4,8))}. Prueba la rueda de color y el brillo.</p>`);toast("¡Protocolo encontrado y guardado!");return}
+  det.i+=b.id=="dback"?-1:1;
+  if(det.i<0)det.i=0;
+  if(det.i>=det.list.length){det=null;detShow();$("det").insertAdjacentHTML("afterbegin",'<p class="hint">Ninguno ha funcionado. Tu centralita usa un protocolo propio: hace falta el registro Bluetooth (paso 1).</p>');return}
+  detRun()});
+
+/* ---------- plantillas ---------- */
+function renderTpl(){$("tpls").innerHTML=Object.keys(DEF).map(k=>`<div class="tpl"><span>${TPLN[k]}</span><input type="text" class="mono" data-k="${k}" value="${esc(cfg.tpl[k]||"")}" spellcheck="false"></div>`).join("");$("uu").value=cfg.uuid||""}
+$("sv").addEventListener("click",()=>{document.querySelectorAll("#tpls input").forEach(i=>cfg.tpl[i.dataset.k]=i.value.trim());cfg.uuid=$("uu").value.trim();save("la-cfg",cfg);toast("Protocolo guardado")});
+$("rs").addEventListener("click",()=>{cfg.tpl={...DEF};renderTpl();save("la-cfg",cfg);toast("Plantillas de serie restauradas")});
+$("ex").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(cfg));toast("Config copiada")}catch(e){$("imp").value=JSON.stringify(cfg);toast("Cópiala del cuadro de texto")}});
+$("im").addEventListener("click",()=>{try{const c=JSON.parse($("imp").value);if(!c.tpl)throw 0;cfg=Object.assign({tpl:{...DEF},uuid:""},c);cfg.tpl=Object.assign({...DEF},cfg.tpl);save("la-cfg",cfg);renderTpl();toast("Config importada")}catch(e){toast("Ese texto no es una config válida")}});
+
+/* ---------- lector de btsnoop ---------- */
+let rows=[];
+async function unzip(buf){
+  const d=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-70000);i--)if(d.getUint32(i,true)==0x06054b50){e=i;break}
+  if(e<0)throw new Error("No parece un .zip válido");
+  let n=d.getUint16(e+10,true),p=d.getUint32(e+16,true);const found=[];
+  if(p==0xffffffff){const l=e-20;if(d.getUint32(l,true)==0x07064b50){const z=Number(d.getBigUint64(l+8,true));n=Number(d.getBigUint64(z+32,true));p=Number(d.getBigUint64(z+48,true))}}
+  for(let k=0;k<n&&d.getUint32(p,true)==0x02014b50;k++){
+    const m=d.getUint16(p+10,true);let cs=d.getUint32(p+20,true),lo=d.getUint32(p+42,true);
+    const nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    if(cs==0xffffffff||lo==0xffffffff){let q=p+46+nl;const end=q+xl;while(q<end){const id=d.getUint16(q,true),sz=d.getUint16(q+2,true);if(id==1){let o=q+4;if(d.getUint32(p+24,true)==0xffffffff)o+=8;if(cs==0xffffffff){cs=Number(d.getBigUint64(o,true));o+=8}if(lo==0xffffffff)lo=Number(d.getBigUint64(o,true))}q+=4+sz}}
+    if(/btsnoop.*\.log/i.test(name))found.push({name,m,cs,lo});
+    p+=46+nl+xl+cl}
+  if(!found.length)throw new Error("El .zip no trae btsnoop_hci.log. ¿Activaste el registro HCI antes de usar la app?");
+  found.sort((a,b)=>a.name<b.name?-1:1);const res=[];
+  for(const f of found){if(!f.cs)continue;const ds=f.lo+30+d.getUint16(f.lo+26,true)+d.getUint16(f.lo+28,true),raw=u8.slice(ds,ds+f.cs);
+    if(f.m==0){res.push(raw.buffer);continue}
+    const o=new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));res.push(await new Response(o).arrayBuffer())}
+  return res}
+function parseSnoop(buf){
+  const d=new DataView(buf),u8=new Uint8Array(buf);
+  if(new TextDecoder().decode(u8.subarray(0,7))!=="btsnoop")throw new Error("No es un registro btsnoop");
+  const dl=d.getUint32(12),res=[];let p=16,t0=null;
+  while(p+24<=buf.byteLength){
+    const inc=d.getUint32(p+4),fl=d.getUint32(p+8),ts=d.getBigUint64(p+16);p+=24;
+    const pk=u8.subarray(p,p+inc);p+=inc;if(pk.length<inc)break;
+    let o=0;if(dl==1002){if(pk[0]!==2)continue;o=1}else if(fl&2)continue;
+    if(fl&1)continue;
+    if(pk.length<o+11)continue;
+    const hf=pk[o]|pk[o+1]<<8;if(((hf>>12)&3)===1)continue;
+    const cid=pk[o+6]|pk[o+7]<<8;if(cid!==4)continue;
+    const op=pk[o+8];if(op!==0x12&&op!==0x52)continue;
+    const h=pk[o+9]|pk[o+10]<<8,val=pk.subarray(o+11);
+    if(t0===null)t0=ts;
+    res.push({t:Number(ts-t0)/1e6,h,op:op==0x52?"Cmd":"Req",v:toHex(val)})}
+  return res}
+function renderRows(){
+  let r=rows;if($("uq").checked){const seen=new Set;r=r.filter(x=>{const k=x.h+"|"+x.v;if(seen.has(k))return false;seen.add(k);return true})}
+  $("tb").innerHTML=r.slice(0,600).map((x,i)=>`<tr><td>${i+1}</td><td>${x.t.toFixed(1)}</td><td>0x${x.h.toString(16).padStart(4,"0")}</td><td>${x.op}</td><td class="v">${esc(x.v)}</td><td><button class="sm" data-v="${esc(x.v)}">Probar</button></td></tr>`).join("");
+  $("fls").textContent=rows.length?`${rows.length} escrituras encontradas${r.length!==rows.length?`, ${r.length} distintas`:""}${r.length>600?" (se muestran 600)":""}.`:"No hay escrituras BLE en el registro. Puede que el registro esté en modo «filtrado»: ponlo en «Habilitado» y repite."}
+$("fl").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;$("fls").textContent="Leyendo "+f.name+"…";
+  try{let buf=await f.arrayBuffer();const bufs=new Uint8Array(buf,0,2)[0]==0x50?await unzip(buf):[buf];rows=[];for(const b of bufs){try{rows=rows.concat(parseSnoop(b))}catch(e){}}renderRows()}catch(err){rows=[];$("tb").innerHTML="";$("fls").textContent=err.message}});
+$("uq").addEventListener("change",renderRows);
+$("tb").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(!wch)return toast("Conecta primero");write(build(b.dataset.v,{}))});
+$("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(2)}s h=0x${x.h.toString(16)} ${x.op} ${x.v}`).join("\n");
+  if(!txt)return toast("Aún no hay nada que copiar");try{await navigator.clipboard.writeText(txt);toast("Copiado: pégamelo en el chat")}catch(err){$("imp").value=txt;toast("No pude copiar; está en «Pegar config»")}});
+
+drawWheel();renderTpl();renderScn();renderModes();renderAuto();autoStart();
+if(S.fx&&S.on&&S.fx!=="musica")startFx(S.fx);else{if(S.fx==="musica")S.fx="";paint()}
+new ResizeObserver(()=>paint()).observe($("wheel"));
+setInterval(()=>{if(S.opt.night.on)paint()},60000);
+}
+</script>
+</body></html>

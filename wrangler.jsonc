@@ -1,0 +1,8 @@
+{
+  // Worker de Cloudflare que sirve la app como página estática
+  "name": "car-lights",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
