@@ -257,6 +257,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 </section>
 
 <section class="view" id="v-tal">
+  <div class="card"><h2>Explorar la centralita</h2>
+    <p class="hint">Pregunta a la centralita por sus 256 apartados solo para leerlos; no cambia nada. Tarda un minuto. Luego pulsa «Copiar» y pégalo en el chat.</p>
+    <div class="row"><button id="xgo" class="pri">Explorar</button><button id="xcp">Copiar</button><span class="st" id="xst"></span></div>
+    <div class="log" id="xout" style="max-height:260px;margin-top:10px"></div>
+  </div>
   <div class="card"><h2>Detector automático</h2>
     <p class="hint">Con el coche encendido y la app conectada, prueba uno a uno los protocolos más comunes en cada canal. Las luces deberían alternar rojo y verde: si lo ves, pulsa «¡Han cambiado!».</p>
     <div id="det"><button id="dgo" class="pri">Empezar a probar</button></div>
@@ -571,7 +576,9 @@ $("warns").querySelectorAll("input").forEach(el=>{const id=+el.dataset.w;el.chec
 bindRange("lim",()=>S.opt.limit,v=>{S.opt.limit=v;if(S.opt.warn[2])send("warn",{id:2,on:1},"w2")},v=>v+" km/h");
 
 /* ---------- Bluetooth ---------- */
+let xmap=null;
 function onNotif(c,v){
+  if(xmap&&v[0]===0x2e&&v[1]===0x7c&&v.length>4){xmap[v[3]]=toHex(v);$("xout").textContent=Object.keys(xmap).map(k=>xmap[k]).join("\n")}
   log("← "+c.uuid.slice(4,8)+": "+toHex(v));
   if(v[0]!==0x2e)return;
   if(cfg.tpl.ack)try{write(build(cfg.tpl.ack,{}),"ack"+Math.random())}catch(e){}
@@ -721,6 +728,16 @@ $("uq").addEventListener("change",renderRows);
 $("tb").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(!wch)return toast("Conecta primero");write(build(b.dataset.v,{}))});
 $("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(2)}s h=0x${x.h.toString(16)} ${x.op} ${x.v}`).join("\n");
   if(!txt)return toast("Aún no hay nada que copiar");try{await navigator.clipboard.writeText(txt);toast("Copiado: pégamelo en el chat")}catch(err){$("imp").value=txt;toast("No pude copiar; está en «Pegar config»")}});
+
+$("xgo").addEventListener("click",async()=>{if(!wch)return toast("Conecta primero");
+  xmap={};$("xout").textContent="";$("xgo").disabled=true;stopFx();
+  for(let g=0;g<256;g++){$("xst").textContent=`Apartado ${g+1} de 256 · ${Object.keys(xmap).length} con respuesta`;
+    try{write(build("2e 90 02 7c "+h2(g)+" {ck}",{}),"x")}catch(e){}
+    await new Promise(r=>setTimeout(r,130))}
+  await new Promise(r=>setTimeout(r,800));
+  $("xst").textContent=`Listo · ${Object.keys(xmap).length} apartados con respuesta`;$("xgo").disabled=false});
+$("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k=>xmap[k]).join("\n"):"";if(!t)return toast("Explora primero");
+  try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
 /* ---------- conducción ---------- */
 const D=S.drive=Object.assign({bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
