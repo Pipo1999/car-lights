@@ -797,6 +797,7 @@ paintDoors();
 
 /* ---------- conducción ---------- */
 const D=S.drive=Object.assign({fill:"all",full:70,fullF:36,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+let barPay=null,barKA=setInterval(()=>{if(driving&&D.mode==="barra"&&barPay&&S.on&&performance.now()>brakeUntil&&wch)wgrp(6,barPay)},700);
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
 function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
@@ -824,7 +825,7 @@ function applyDrive(force){
     if(D.fill==="seq"){const t=f*5,seg=k=>Math.max(0,Math.min(1,t-k));fr=Math.round(seg(0)*FF);lv=[0,0,0,0];[3,0,1,2].forEach((d,k)=>lv[d]=Math.round(seg(k+1)*F))}
     else{fr=Math.round(f*FF);lv=Array(4).fill(Math.round(f*F))}
     const key=fr+","+lv.join(",");if(!force&&dLast.lv===key)return;dLast={lv:key};
-    const o=(origOf(6)||ORIG[6]).split(" ");wgrp(6,[h2(fr),...lv.map(h2),o[5]||"24"].join(" "));return}
+    const o=(origOf(6)||ORIG[6]).split(" ");barPay=[h2(fr),...lv.map(h2),o[5]||"24"].join(" ");wgrp(6,barPay);return}
   if(D.mode==="brillo"){let b=Math.round(D.bmin+f*(100-D.bmin));if(night())b=Math.min(b,S.opt.night.max);
     if(!force&&dLast.b!=null&&Math.abs(dLast.b-b)<2)return;dLast={b};send("bright",{br:b,br255:Math.round(b*2.55)});
     if(force){if(S.fx)startFx(S.fx);else if(S.mode>=0){hwSent=MODES[S.mode][2];send("mode")}else sendColors(S.z1,S.z2)}return}
@@ -838,7 +839,7 @@ function startDrive(){if(!navigator.geolocation&&!simOn)return toast("Este naveg
   driving=true;dLast={};hist=[];$("drv").textContent="Parar";$("drv").classList.remove("pri");
   if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
   wake(true);setSpeed(simOn?+$("dsimv").value:0)}
-function stopDrive(){const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(D.mode==="barra")sendDoors();if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
+function stopDrive(){barPay=null;const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(D.mode==="barra")sendDoors();if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
   $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps("GPS apagado");paint()}
 $("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()});
 function renderDrive(){
@@ -851,7 +852,7 @@ function renderDrive(){
   const opts=S.scenes.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join("");
   [0,1,2].forEach(k=>{$("ds"+k).innerHTML=opts;$("ds"+k).value=Math.min(D.sc[k],S.scenes.length-1)});
   $("dbrake").checked=D.brake;$("dwake").checked=D.wake;save("la-state",S)}
-$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");if(D.mode==="barra"&&b.dataset.d!=="barra")sendDoors();D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
+$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");if(D.mode==="barra"&&b.dataset.d!=="barra"){barPay=null;sendDoors()}D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
 $("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max;applyDrive()});
 $("dmax").addEventListener("change",renderDrive);
 $("deff").addEventListener("change",e=>{D.eff=+e.target.value;dLast={};renderDrive();applyDrive(true)});
