@@ -118,6 +118,8 @@ main.wrap{padding-right:62px}body.vr main.wrap{padding-left:62px}
 .dopt{margin-top:14px}
 .trow{display:grid;grid-template-columns:auto 72px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
 .trow input{min-height:40px;padding:6px 8px;text-align:center}
+input.hue{-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;background:linear-gradient(90deg,#fff 0 2%,hsl(0 100% 50%) 3%,hsl(60 100% 50%),hsl(120 100% 50%),hsl(180 100% 50%),hsl(240 100% 50%),hsl(300 100% 50%),hsl(360 100% 50%));margin:16px 0}
+input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #0b0d11;box-shadow:0 0 0 2px #fff6}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#232833;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.show{opacity:1}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
@@ -160,6 +162,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <div class="quick" style="justify-content:flex-start;margin-top:12px">
       <button class="sm" data-q="warm">Blanco cálido</button><button class="sm" data-q="cold">Blanco frío</button><button class="sm" data-q="rnd">Aleatorio</button>
     </div>
+  </div>
+  <div class="card"><h2>Puertas</h2>
+    <p class="hint">Las tiras de las cuatro puertas van aparte del salpicadero y los pies. El 0 es blanco; el resto de colores de la barra son aproximados hasta que los comprobemos.</p>
+    <div class="sl"><label for="dall">Todas</label><input type="range" class="hue" id="dall" min="0" max="100"><output id="dallo"></output></div>
+    <div id="doorsl"></div>
   </div>
   <div class="card"><h2>Tus colores</h2><div class="sw" id="sw"></div>
     <p class="hint">Mantén pulsado un color para borrarlo. El + guarda el color actual.</p></div>
@@ -609,7 +616,7 @@ async function setupDevice(d){
   if(dev.name&&cfg.devName!==dev.name){cfg.devName=dev.name;save("la-cfg",cfg)}
   renderChars();renderAuto();setStatus((dev.name||"Dispositivo")+(wch?` · ${wr.length} canal${wr.length>1?"es":""}`:" · sin canal de escritura"),true);
   if(!wch)return toast("Conectado, pero no encuentro dónde escribir. Mira el Taller.");
-  send("hello",{},"hello");send("query",{},"q");hwSent=-1;
+  send("hello",{},"hello");send("query",{},"q");hwSent=-1;if(S.doorsSet)setTimeout(sendDoors,400);
   if(S.opt.restore){send(S.on?"on":"off");if(S.on){send("bright");if(S.fx)startFx(S.fx);else if(S.mode>=0)send("mode");else sendColors(S.z1,S.z2)}}
   buzz()}
 function onDisc(){wch=null;queue=[];
@@ -755,6 +762,17 @@ $("tests").addEventListener("click",e=>{const b=e.target.closest("button[data-t]
   const [n,g,val]=TESTS[+b.dataset.t];clearTimeout(tT);[6,12].forEach(x=>{if(x!==g)wgrp(x,origOf(x))});wgrp(g,val);$("tst").textContent="Probando "+n.split(" · ")[0]+"…";
   tT=setTimeout(()=>{wgrp(g,origOf(g));$("tst").textContent="Restaurado"},5000)});
 $("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);wgrp(6,origOf(6));wgrp(12,origOf(12));$("tst").textContent="Restaurado";toast("Valores originales enviados")});
+
+/* ---------- puertas (apartado 06) ---------- */
+const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
+S.doors=S.doors||[100,100,100,100];
+$("doorsl").innerHTML=DOORS.map(([n,i])=>`<div class="sl"><label for="door${i}">${n}</label><input type="range" class="hue" id="door${i}" min="0" max="100"><output id="door${i}o"></output></div>`).join("");
+function doorPayload(){const o=(origOf(6)||ORIG[6]).split(" ");return [o[0],...S.doors.map(h2),o[5]||"24"].join(" ")}
+function sendDoors(){if(wch)wgrp(6,doorPayload())}
+function paintDoors(){S.doors.forEach((v,i)=>{$("door"+i).value=v;$("door"+i+"o").value=v});const same=S.doors.every(v=>v===S.doors[0]);$("dall").value=S.doors[0];$("dallo").value=same?S.doors[0]:"–"}
+S.doors.forEach((_,i)=>$("door"+i).addEventListener("input",e=>{S.doors[i]=+e.target.value;S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)}));
+$("dall").addEventListener("input",e=>{S.doors=S.doors.map(()=>+e.target.value);S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)});
+paintDoors();
 
 /* ---------- conducción ---------- */
 const D=S.drive=Object.assign({bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
