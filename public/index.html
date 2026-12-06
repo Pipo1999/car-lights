@@ -169,8 +169,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <div class="sl"><label for="bz1">Zona 1</label><input type="range" id="bz1" min="1" max="100"><output id="bz1o"></output></div>
     <div class="sl"><label for="bz2">Zona 2</label><input type="range" id="bz2" min="1" max="100"><output id="bz2o"></output></div>
   </div>
-  <div class="card"><h2>Puertas</h2>
-    <p class="hint">Cada puerta tiene su propia barra: 0 vacía y se va llenando al subir; hacia 70 ya está llena.</p>
+  <div class="card"><h2>Barras de nivel</h2>
+    <p class="hint">Barras de nivel: 0 vacía y se llena al subir. La de delante está llena hacia 36 y las puertas hacia 70. El relleno es amarillo sobre blanco: esos colores los fija la centralita.</p>
     <div class="sl"><label for="dall">Todas</label><input type="range" class="hue fill" id="dall" min="0" max="100"><output id="dallo"></output></div>
     <div id="doorsl"></div>
   </div>
@@ -208,9 +208,10 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     </div>
     <div class="sl"><label for="dmax">Máx. km/h</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
     <div class="dopt" id="d-barra">
-      <label class="tg"><span>Llenado</span><select id="dfill"><option value="all">Todas las puertas a la vez</option><option value="seq">Una puerta tras otra</option></select></label>
-      <div class="sl"><label for="dfull">Llena en</label><input type="range" id="dfull" min="30" max="100"><output id="dfullo"></output></div>
-      <p class="hint">Las barras de las puertas suben con la velocidad y están llenas a la máxima. «Llena en» es el valor al que tu tira ya se ve completa (unos 70).</p>
+      <label class="tg"><span>Llenado</span><select id="dfill"><option value="all">Todas a la vez</option><option value="seq">Una tras otra: delante, piloto, copiloto, traseras</option></select></label>
+      <div class="sl"><label for="dfullf">Delante llena en</label><input type="range" id="dfullf" min="16" max="64"><output id="dfullfo"></output></div>
+      <div class="sl"><label for="dfull">Puertas llenas en</label><input type="range" id="dfull" min="30" max="100"><output id="dfullo"></output></div>
+      <p class="hint">La barra de delante y las de las puertas suben con la velocidad y están llenas a la máxima. «Llena en» es el valor al que cada tira ya se ve completa: unos 36 delante y 70 en las puertas.</p>
     </div>
     <div class="dopt" id="d-color"><p class="hint">Azul parado, verde a media velocidad, amarillo y rojo al acercarte a la máxima.</p></div>
     <div class="dopt" id="d-ritmo"><label class="tg"><span>Efecto</span><select id="deff"></select></label><p class="hint">La velocidad del efecto de la centralita sigue a la del coche: lento parado, rápido a la máxima.</p></div>
@@ -784,17 +785,18 @@ $("bz1").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright"
 $("bz2").addEventListener("input",e=>{S.br2=+e.target.value;paint();send("bright")});
 /* ---------- puertas (apartado 06) ---------- */
 const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
-S.doors=S.doors||[100,100,100,100];
-$("doorsl").innerHTML=DOORS.map(([n,i])=>`<div class="sl"><label for="door${i}">${n}</label><input type="range" class="hue fill" id="door${i}" min="0" max="100"><output id="door${i}o"></output></div>`).join("");
-function doorPayload(){const o=(origOf(6)||ORIG[6]).split(" ");return [o[0],...S.doors.map(h2),o[5]||"24"].join(" ")}
+S.doors=S.doors||[100,100,100,100];if(S.front==null)S.front=122;
+$("doorsl").innerHTML=`<div class="sl"><label for="front">Delante</label><input type="range" class="hue fill" id="front" min="0" max="64"><output id="fronto"></output></div>`+DOORS.map(([n,i])=>`<div class="sl"><label for="door${i}">${n}</label><input type="range" class="hue fill" id="door${i}" min="0" max="100"><output id="door${i}o"></output></div>`).join("");
+function doorPayload(){const o=(origOf(6)||ORIG[6]).split(" ");return [h2(S.front),...S.doors.map(h2),o[5]||"24"].join(" ")}
 function sendDoors(){if(wch)wgrp(6,doorPayload())}
-function paintDoors(){S.doors.forEach((v,i)=>{$("door"+i).value=v;$("door"+i+"o").value=v;$("door"+i).style.setProperty("--p",v+"%")});$("dall").style.setProperty("--p",S.doors[0]+"%");const same=S.doors.every(v=>v===S.doors[0]);$("dall").value=S.doors[0];$("dallo").value=same?S.doors[0]:"–"}
+function paintDoors(){const fv=Math.min(64,S.front);$("front").value=fv;$("fronto").value=S.front>=64?"llena":fv;$("front").style.setProperty("--p",fv/64*100+"%");S.doors.forEach((v,i)=>{$("door"+i).value=v;$("door"+i+"o").value=v;$("door"+i).style.setProperty("--p",v+"%")});$("dall").style.setProperty("--p",S.doors[0]+"%");const same=S.doors.every(v=>v===S.doors[0]);$("dall").value=S.doors[0];$("dallo").value=same?S.doors[0]:"–"}
 S.doors.forEach((_,i)=>$("door"+i).addEventListener("input",e=>{S.doors[i]=+e.target.value;S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)}));
+$("front").addEventListener("input",e=>{S.front=+e.target.value;S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)});
 $("dall").addEventListener("input",e=>{S.doors=S.doors.map(()=>+e.target.value);S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)});
 paintDoors();
 
 /* ---------- conducción ---------- */
-const D=S.drive=Object.assign({fill:"all",full:70,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+const D=S.drive=Object.assign({fill:"all",full:70,fullF:36,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
 function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
@@ -818,11 +820,11 @@ function applyDrive(force){
   if(D.mode==="ritmo"){const spd=Math.max(1,Math.round(1+f*9)),i=Math.min(MODES.length-1,D.eff);
     if(!force&&dLast.spd===spd&&S.mode===i)return;dLast={spd};
     stopFx();S.mode=i;S.speed=spd*10;hwSent=MODES[i][2];send("mode",{spd10:spd});return}
-  if(D.mode==="barra"){let lv;const F=D.full;
-    if(D.fill==="seq"){const tot=f*4*F,order=[3,0,1,2];lv=[0,0,0,0];order.forEach((d,k)=>lv[d]=Math.round(Math.max(0,Math.min(F,tot-k*F))))}
-    else lv=Array(4).fill(Math.round(f*F));
-    const key=lv.join(",");if(!force&&dLast.lv===key)return;dLast={lv:key};
-    const o=(origOf(6)||ORIG[6]).split(" ");wgrp(6,[o[0],...lv.map(h2),o[5]||"24"].join(" "));return}
+  if(D.mode==="barra"){let lv,fr;const F=D.full,FF=D.fullF;
+    if(D.fill==="seq"){const t=f*5,seg=k=>Math.max(0,Math.min(1,t-k));fr=Math.round(seg(0)*FF);lv=[0,0,0,0];[3,0,1,2].forEach((d,k)=>lv[d]=Math.round(seg(k+1)*F))}
+    else{fr=Math.round(f*FF);lv=Array(4).fill(Math.round(f*F))}
+    const key=fr+","+lv.join(",");if(!force&&dLast.lv===key)return;dLast={lv:key};
+    const o=(origOf(6)||ORIG[6]).split(" ");wgrp(6,[h2(fr),...lv.map(h2),o[5]||"24"].join(" "));return}
   if(D.mode==="brillo"){let b=Math.round(D.bmin+f*(100-D.bmin));if(night())b=Math.min(b,S.opt.night.max);
     if(!force&&dLast.b!=null&&Math.abs(dLast.b-b)<2)return;dLast={b};send("bright",{br:b,br255:Math.round(b*2.55)});
     if(force){if(S.fx)startFx(S.fx);else if(S.mode>=0){hwSent=MODES[S.mode][2];send("mode")}else sendColors(S.z1,S.z2)}return}
@@ -842,7 +844,7 @@ $("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()})
 function renderDrive(){
   document.querySelectorAll("#dmodes button").forEach(b=>b.classList.toggle("sel",b.dataset.d===D.mode));
   ["barra","color","ritmo","brillo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
-  $("dfill").value=D.fill;$("dfull").value=D.full;$("dfullo").value=D.full;
+  $("dfill").value=D.fill;$("dfull").value=D.full;$("dfullo").value=D.full;$("dfullf").value=D.fullF;$("dfullfo").value=D.fullF;
   $("dbmin").value=D.bmin;$("dbmino").value=D.bmin+"%";
   $("dmax").value=D.max;$("dmaxo").value=D.max;$("dt1").value=D.t1;$("dt2").value=D.t2;$("dt2b").textContent=D.t2;
   $("deff").innerHTML=MODES.map((m,i)=>i?`<option value="${i}">${esc(mName(i))}</option>`:"").join("");$("deff").value=D.eff;
@@ -860,6 +862,8 @@ $("dt2").addEventListener("change",e=>{D.t2=num(e.target,90);if(D.t2<=D.t1)D.t2=
 $("dfill").addEventListener("change",e=>{D.fill=e.target.value;dLast={};renderDrive();applyDrive(true)});
 $("dfull").addEventListener("input",e=>{D.full=+e.target.value;$("dfullo").value=D.full;dLast={};applyDrive()});
 $("dfull").addEventListener("change",renderDrive);
+$("dfullf").addEventListener("input",e=>{D.fullF=+e.target.value;$("dfullfo").value=D.fullF;dLast={};applyDrive()});
+$("dfullf").addEventListener("change",renderDrive);
 $("dbmin").addEventListener("input",e=>{D.bmin=+e.target.value;$("dbmino").value=D.bmin+"%";dLast={};applyDrive()});
 $("dbrake").addEventListener("change",e=>{D.brake=e.target.checked;renderDrive()});
 $("dwake").addEventListener("change",e=>{D.wake=e.target.checked;renderDrive();wake(driving&&D.wake)});
