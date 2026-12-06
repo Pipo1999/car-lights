@@ -1,0 +1,6 @@
+{
+  "name": "car-lights",
+  "private": true,
+  "version": "1.0.0",
+  "description": "App de luces ambientales del coche (web y Android)"
+}
