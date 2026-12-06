@@ -119,6 +119,7 @@ main.wrap{padding-right:62px}body.vr main.wrap{padding-left:62px}
 .trow{display:grid;grid-template-columns:auto 72px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
 .trow input{min-height:40px;padding:6px 8px;text-align:center}
 input.hue{-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;background:linear-gradient(90deg,#fff 0 2%,hsl(0 100% 50%) 3%,hsl(60 100% 50%),hsl(120 100% 50%),hsl(180 100% 50%),hsl(240 100% 50%),hsl(300 100% 50%),hsl(360 100% 50%));margin:16px 0}
+input.fill{background:linear-gradient(90deg,#ffd400,#ffd400 var(--p,50%),#e8e8e8 var(--p,50%))}
 input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #0b0d11;box-shadow:0 0 0 2px #fff6}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#232833;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.show{opacity:1}
@@ -164,8 +165,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     </div>
   </div>
   <div class="card"><h2>Puertas</h2>
-    <p class="hint">Las tiras de las cuatro puertas van aparte del salpicadero y los pies. El 0 es blanco; el resto de colores de la barra son aproximados hasta que los comprobemos.</p>
-    <div class="sl"><label for="dall">Todas</label><input type="range" class="hue" id="dall" min="0" max="100"><output id="dallo"></output></div>
+    <p class="hint">Cada puerta tiene su propia barra: 0 vacía y se va llenando al subir; hacia 70 ya está llena.</p>
+    <div class="sl"><label for="dall">Todas</label><input type="range" class="hue fill" id="dall" min="0" max="100"><output id="dallo"></output></div>
     <div id="doorsl"></div>
   </div>
   <div class="card"><h2>Tus colores</h2><div class="sw" id="sw"></div>
@@ -194,12 +195,18 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
   </div>
   <div class="card"><h2>Modo</h2>
     <div class="modes" id="dmodes" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <button data-d="barra">Barra de velocidad<i style="background:linear-gradient(90deg,#ffd400 60%,#e8e8e8 60%)"></i></button>
       <button data-d="color">Color por velocidad<i style="background:linear-gradient(90deg,#25f,#0c6,#fd0,#f22)"></i></button>
       <button data-d="ritmo">Efecto al ritmo<i style="background:repeating-linear-gradient(90deg,var(--c) 0 4px,#0000 4px 9px)"></i></button>
       <button data-d="brillo">Brillo por velocidad<i style="background:linear-gradient(90deg,#0000,var(--c))"></i></button>
       <button data-d="tramos">Escenas por tramos<i style="background:linear-gradient(90deg,#f80 33%,#0cf 33% 66%,#f22 66%)"></i></button>
     </div>
     <div class="sl"><label for="dmax">Máx. km/h</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
+    <div class="dopt" id="d-barra">
+      <label class="tg"><span>Llenado</span><select id="dfill"><option value="all">Todas las puertas a la vez</option><option value="seq">Una puerta tras otra</option></select></label>
+      <div class="sl"><label for="dfull">Llena en</label><input type="range" id="dfull" min="30" max="100"><output id="dfullo"></output></div>
+      <p class="hint">Las barras de las puertas suben con la velocidad y están llenas a la máxima. «Llena en» es el valor al que tu tira ya se ve completa (unos 70).</p>
+    </div>
     <div class="dopt" id="d-color"><p class="hint">Azul parado, verde a media velocidad, amarillo y rojo al acercarte a la máxima.</p></div>
     <div class="dopt" id="d-ritmo"><label class="tg"><span>Efecto</span><select id="deff"></select></label><p class="hint">La velocidad del efecto de la centralita sigue a la del coche: lento parado, rápido a la máxima.</p></div>
     <div class="dopt" id="d-brillo"><div class="sl"><label for="dbmin">Brillo parado</label><input type="range" id="dbmin" min="1" max="80"><output id="dbmino"></output></div><p class="hint">Mantiene tu color o efecto y sube el brillo con la velocidad, hasta el máximo a la velocidad máxima.</p></div>
@@ -766,16 +773,16 @@ $("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero")
 /* ---------- puertas (apartado 06) ---------- */
 const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
 S.doors=S.doors||[100,100,100,100];
-$("doorsl").innerHTML=DOORS.map(([n,i])=>`<div class="sl"><label for="door${i}">${n}</label><input type="range" class="hue" id="door${i}" min="0" max="100"><output id="door${i}o"></output></div>`).join("");
+$("doorsl").innerHTML=DOORS.map(([n,i])=>`<div class="sl"><label for="door${i}">${n}</label><input type="range" class="hue fill" id="door${i}" min="0" max="100"><output id="door${i}o"></output></div>`).join("");
 function doorPayload(){const o=(origOf(6)||ORIG[6]).split(" ");return [o[0],...S.doors.map(h2),o[5]||"24"].join(" ")}
 function sendDoors(){if(wch)wgrp(6,doorPayload())}
-function paintDoors(){S.doors.forEach((v,i)=>{$("door"+i).value=v;$("door"+i+"o").value=v});const same=S.doors.every(v=>v===S.doors[0]);$("dall").value=S.doors[0];$("dallo").value=same?S.doors[0]:"–"}
+function paintDoors(){S.doors.forEach((v,i)=>{$("door"+i).value=v;$("door"+i+"o").value=v;$("door"+i).style.setProperty("--p",v+"%")});$("dall").style.setProperty("--p",S.doors[0]+"%");const same=S.doors.every(v=>v===S.doors[0]);$("dall").value=S.doors[0];$("dallo").value=same?S.doors[0]:"–"}
 S.doors.forEach((_,i)=>$("door"+i).addEventListener("input",e=>{S.doors[i]=+e.target.value;S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)}));
 $("dall").addEventListener("input",e=>{S.doors=S.doors.map(()=>+e.target.value);S.doorsSet=true;paintDoors();sendDoors();save("la-state",S)});
 paintDoors();
 
 /* ---------- conducción ---------- */
-const D=S.drive=Object.assign({bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+const D=S.drive=Object.assign({fill:"all",full:70,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
 function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
@@ -799,6 +806,11 @@ function applyDrive(force){
   if(D.mode==="ritmo"){const spd=Math.max(1,Math.round(1+f*9)),i=Math.min(MODES.length-1,D.eff);
     if(!force&&dLast.spd===spd&&S.mode===i)return;dLast={spd};
     stopFx();S.mode=i;S.speed=spd*10;hwSent=MODES[i][2];send("mode",{spd10:spd});return}
+  if(D.mode==="barra"){let lv;const F=D.full;
+    if(D.fill==="seq"){const tot=f*4*F,order=[3,0,1,2];lv=[0,0,0,0];order.forEach((d,k)=>lv[d]=Math.round(Math.max(0,Math.min(F,tot-k*F))))}
+    else lv=Array(4).fill(Math.round(f*F));
+    const key=lv.join(",");if(!force&&dLast.lv===key)return;dLast={lv:key};
+    const o=(origOf(6)||ORIG[6]).split(" ");wgrp(6,[o[0],...lv.map(h2),o[5]||"24"].join(" "));return}
   if(D.mode==="brillo"){let b=Math.round(D.bmin+f*(100-D.bmin));if(night())b=Math.min(b,S.opt.night.max);
     if(!force&&dLast.b!=null&&Math.abs(dLast.b-b)<2)return;dLast={b};send("bright",{br:b,br255:Math.round(b*2.55)});
     if(force){if(S.fx)startFx(S.fx);else if(S.mode>=0){hwSent=MODES[S.mode][2];send("mode")}else sendColors(S.z1,S.z2)}return}
@@ -812,19 +824,20 @@ function startDrive(){if(!navigator.geolocation&&!simOn)return toast("Este naveg
   driving=true;dLast={};hist=[];$("drv").textContent="Parar";$("drv").classList.remove("pri");
   if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
   wake(true);setSpeed(simOn?+$("dsimv").value:0)}
-function stopDrive(){const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
+function stopDrive(){const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(D.mode==="barra")sendDoors();if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
   $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps("GPS apagado");paint()}
 $("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()});
 function renderDrive(){
   document.querySelectorAll("#dmodes button").forEach(b=>b.classList.toggle("sel",b.dataset.d===D.mode));
-  ["color","ritmo","brillo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
+  ["barra","color","ritmo","brillo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
+  $("dfill").value=D.fill;$("dfull").value=D.full;$("dfullo").value=D.full;
   $("dbmin").value=D.bmin;$("dbmino").value=D.bmin+"%";
   $("dmax").value=D.max;$("dmaxo").value=D.max;$("dt1").value=D.t1;$("dt2").value=D.t2;$("dt2b").textContent=D.t2;
   $("deff").innerHTML=MODES.map((m,i)=>i?`<option value="${i}">${esc(mName(i))}</option>`:"").join("");$("deff").value=D.eff;
   const opts=S.scenes.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join("");
   [0,1,2].forEach(k=>{$("ds"+k).innerHTML=opts;$("ds"+k).value=Math.min(D.sc[k],S.scenes.length-1)});
   $("dbrake").checked=D.brake;$("dwake").checked=D.wake;save("la-state",S)}
-$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
+$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");if(D.mode==="barra"&&b.dataset.d!=="barra")sendDoors();D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
 $("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max;applyDrive()});
 $("dmax").addEventListener("change",renderDrive);
 $("deff").addEventListener("change",e=>{D.eff=+e.target.value;dLast={};renderDrive();applyDrive(true)});
@@ -832,6 +845,9 @@ const num=(el,def)=>{const v=parseInt(el.value,10);return isNaN(v)?def:Math.max(
 $("dt1").addEventListener("change",e=>{D.t1=num(e.target,40);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
 $("dt2").addEventListener("change",e=>{D.t2=num(e.target,90);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
 [0,1,2].forEach(k=>$("ds"+k).addEventListener("change",e=>{D.sc[k]=+e.target.value;renderDrive();dLast={};applyDrive(true)}));
+$("dfill").addEventListener("change",e=>{D.fill=e.target.value;dLast={};renderDrive();applyDrive(true)});
+$("dfull").addEventListener("input",e=>{D.full=+e.target.value;$("dfullo").value=D.full;dLast={};applyDrive()});
+$("dfull").addEventListener("change",renderDrive);
 $("dbmin").addEventListener("input",e=>{D.bmin=+e.target.value;$("dbmino").value=D.bmin+"%";dLast={};applyDrive()});
 $("dbrake").addEventListener("change",e=>{D.brake=e.target.checked;renderDrive()});
 $("dwake").addEventListener("change",e=>{D.wake=e.target.checked;renderDrive();wake(driving&&D.wake)});
