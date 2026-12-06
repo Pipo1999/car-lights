@@ -32,7 +32,7 @@ button.pri{background:var(--c);color:#06090d;border-color:transparent}
 button.sm{min-height:36px;padding:0 12px;font-size:13.5px;border-radius:11px}
 .pwr{width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center}
 .pwr.on{background:var(--c);color:#06090d;box-shadow:0 0 22px color-mix(in srgb,var(--c) 60%,transparent)}
-.cab{position:relative;margin:4px 0 14px;border-radius:24px;background:radial-gradient(120% 90% at 50% 0%,#151921,#0b0d11);border:1px solid var(--line);aspect-ratio:16/10;overflow:hidden}
+.cab{position:relative;margin:4px 0 14px;border-radius:24px;background:radial-gradient(120% 90% at 50% 0%,#151921,#0b0d11);border:1px solid var(--line);height:112px;overflow:hidden}
 .cab svg{position:absolute;inset:0;width:100%;height:100%}
 .glow{filter:url(#bl);opacity:calc(var(--lvl)*.95)}
 .line{opacity:calc(.35 + var(--lvl)*.65)}
@@ -100,6 +100,24 @@ th{color:var(--mute);font-weight:500}
 .chars div{font:13px ui-monospace,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;cursor:pointer;overflow-wrap:anywhere}
 .chars div.sel{border-color:var(--c)}
 .log{font:12.5px ui-monospace,monospace;color:var(--mute);max-height:180px;overflow:auto;white-space:pre-wrap}
+.rail{position:fixed;top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:6px;background:#12151bf2;border:1px solid var(--line);border-radius:22px;padding:10px 6px;backdrop-filter:blur(8px)}
+.rr{right:6px}.rl{left:6px}
+.rail input[type=range]{writing-mode:vertical-lr;direction:rtl;width:40px;height:min(40vh,250px);flex:none;margin:0}
+.rail output{font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rail small{font-size:11px;color:var(--mute);user-select:none}
+.rl #vars{display:flex;flex-direction:column;gap:6px}
+.rl button{width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;font-size:15px}
+.rl button.sel{background:var(--c);color:#06090d;border-color:transparent}
+main.wrap{padding-right:62px}body.vr main.wrap{padding-left:62px}
+.sheet{position:fixed;inset:0;z-index:8;background:#000b;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--panel);border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 16px 26px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.cbtn{display:flex;align-items:center;gap:14px;width:100%;justify-content:flex-start;min-height:68px;text-align:left}
+.cbtn i{width:42px;height:42px;border-radius:50%;background:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent);flex:none}
+.cbtn small{display:block;color:var(--mute);font:500 13px ui-monospace,Menlo,monospace}
+.big{font:700 clamp(56px,18vw,88px)/1 "Saira Semi Condensed",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.dopt{margin-top:14px}
+.trow{display:grid;grid-template-columns:auto 72px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px;font-size:14px;color:var(--mute)}
+.trow input{min-height:40px;padding:6px 8px;text-align:center}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#232833;border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.show{opacity:1}
 details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;display:flex;align-items:center}
@@ -138,26 +156,22 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 
 <section class="view sel" id="v-luz">
   <div class="card">
-    <div class="seg" id="zones"><button data-z="0" class="sel">Todas</button><button data-z="1">Zona 1</button><button data-z="2">Zona 2</button></div>
-    <div class="wheel" id="wheel"><canvas id="wc" width="560" height="560"></canvas><div class="knob" id="knob"></div></div>
-    <div class="quick">
-      <input type="text" id="hexin" class="mono" maxlength="7" aria-label="Color en hexadecimal" spellcheck="false">
+    <button class="cbtn" id="opencol"><i></i><span><b>Elegir color</b><small id="curhex"></small></span></button>
+    <div class="quick" style="justify-content:flex-start;margin-top:12px">
       <button class="sm" data-q="warm">Blanco cálido</button><button class="sm" data-q="cold">Blanco frío</button><button class="sm" data-q="rnd">Aleatorio</button>
     </div>
-    <div class="sl"><label for="br">Brillo</label><input type="range" id="br" min="1" max="100" value="80"><output id="bro">80</output></div>
   </div>
   <div class="card"><h2>Tus colores</h2><div class="sw" id="sw"></div>
-    <p class="hint">Mantén pulsado un color para borrarlo.</p></div>
+    <p class="hint">Mantén pulsado un color para borrarlo. El + guarda el color actual.</p></div>
 </section>
 
 <section class="view" id="v-fx">
   <div class="card"><h2>Efectos de la centralita</h2>
-    <p class="hint">Los de tu centralita: siguen funcionando con la app cerrada. Mantén pulsado uno para cambiarle el nombre.</p>
+    <p class="hint">Siguen funcionando con la app cerrada. Mantén pulsado uno para cambiarle el nombre. Los que tienen variantes muestran sus números a la izquierda.</p>
     <div id="ren" class="row" hidden style="margin-bottom:12px"><input type="text" id="renin" style="flex:1 1 160px" aria-label="Nuevo nombre"><button class="sm pri" id="renok">Guardar</button><button class="sm" id="renx">Cancelar</button></div>
     <div id="modes"></div>
     <div class="ctl">
       <div class="sl"><label for="sp">Velocidad</label><input type="range" id="sp" min="1" max="100" value="50"><output id="spo">50</output></div>
-      <div class="sl"><label>Variante</label><div class="seg" id="vars" style="flex:1;grid-template-columns:repeat(7,minmax(0,1fr))"></div></div>
     </div>
   </div>
   <div class="card"><h2>Efectos del móvil</h2>
@@ -165,6 +179,37 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <div class="modes" id="sfx"></div>
     <div id="micbox" hidden><div class="sl"><label for="mg">Sensibilidad</label><input type="range" id="mg" min="1" max="100" value="60"><output id="mgo">60</output></div><div class="meter"><i id="mtr"></i></div></div>
   </div>
+</section>
+
+<section class="view" id="v-car">
+  <div class="card">
+    <div class="hrow"><div class="grow"><div class="big" id="kmh">0</div><div class="st">km/h · <span id="gpsst">GPS apagado</span></div></div><button id="drv" class="pri">Empezar</button></div>
+  </div>
+  <div class="card"><h2>Modo</h2>
+    <div class="modes" id="dmodes" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <button data-d="color">Color por velocidad<i style="background:linear-gradient(90deg,#25f,#0c6,#fd0,#f22)"></i></button>
+      <button data-d="ritmo">Efecto al ritmo<i style="background:repeating-linear-gradient(90deg,var(--c) 0 4px,#0000 4px 9px)"></i></button>
+      <button data-d="tramos">Escenas por tramos<i style="background:linear-gradient(90deg,#f80 33%,#0cf 33% 66%,#f22 66%)"></i></button>
+    </div>
+    <div class="sl"><label for="dmax">Velocidad máx.</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
+    <div class="dopt" id="d-color"><p class="hint">Azul parado, verde a media velocidad, amarillo y rojo al acercarte a la máxima.</p></div>
+    <div class="dopt" id="d-ritmo"><label class="tg"><span>Efecto</span><select id="deff"></select></label><p class="hint">La velocidad del efecto de la centralita sigue a la del coche: lento parado, rápido a la máxima.</p></div>
+    <div class="dopt" id="d-tramos">
+      <div class="trow"><span>Hasta</span><input type="text" inputmode="numeric" id="dt1"><select id="ds0"></select></div>
+      <div class="trow"><span>Hasta</span><input type="text" inputmode="numeric" id="dt2"><select id="ds1"></select></div>
+      <div class="trow"><span>Más de</span><span id="dt2b" style="text-align:center"></span><select id="ds2"></select></div>
+      <p class="hint">Velocidades en km/h. Cambia de escena al pasar de un tramo a otro.</p>
+    </div>
+  </div>
+  <div class="card"><h2>Extras</h2>
+    <label class="tg"><span>Aviso de frenada<small>Destello rojo al frenar fuerte</small></span><input type="checkbox" id="dbrake"></label>
+    <label class="tg"><span>Mantener la pantalla encendida<small>El GPS de la web se para con la pantalla apagada</small></span><input type="checkbox" id="dwake"></label>
+    <details><summary>Probar sin conducir</summary>
+      <label class="tg"><span>Simular velocidad</span><input type="checkbox" id="dsim"></label>
+      <div class="sl"><label for="dsimv">Velocidad</label><input type="range" id="dsimv" min="0" max="200" value="0"><output id="dsimvo">0</output></div>
+    </details>
+  </div>
+  <p class="hint">Usa el GPS del móvil. Funciona con la app abierta y en primer plano; Google Maps no comparte la velocidad con otras apps.</p>
 </section>
 
 <section class="view" id="v-esc">
@@ -181,7 +226,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <label class="tg"><span>Conectar automáticamente<small id="autoinfo"></small></span><input type="checkbox" id="o-auto"></label>
     <div class="row" style="padding:8px 0"><button class="sm" id="forget">Olvidar mis luces</button><button class="sm" id="other">Conectar a otro dispositivo</button></div>
     <label class="tg"><span>Restaurar al conectar<small>Reenvía el último color, brillo y efecto</small></span><input type="checkbox" id="o-restore"></label>
-    <label class="tg"><span>Zona 2<small>Cómo se comporta respecto a la zona 1</small></span><select id="o-link"><option value="free">Independiente</option><option value="same">Igual que la 1</option><option value="comp">Color complementario</option><option value="ana">Color vecino</option></select></label>
+    
     <label class="tg"><span>Vibrar al tocar</span><input type="checkbox" id="o-hap"></label>
   </div>
   <div class="card"><h2>Modo noche</h2>
@@ -237,7 +282,16 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 </section>
 </main>
 
-<nav><div class="wrap"><button data-v="luz" class="sel">Luz</button><button data-v="fx">Efectos</button><button data-v="esc">Escenas</button><button data-v="aj">Ajustes</button><button data-v="tal">Taller</button></div></nav>
+<nav><div class="wrap"><button data-v="luz" class="sel">Luz</button><button data-v="fx">Efectos</button><button data-v="car">Conducir</button><button data-v="esc">Escenas</button><button data-v="aj">Ajustes</button></div></nav>
+<div class="rail rr"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--mute)"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><input type="range" id="br" min="1" max="100" value="80" aria-label="Brillo"><output id="bro">80</output></div>
+<div class="rail rl" id="vrail" hidden><small id="vlab">Var.</small><div id="vars"></div></div>
+<div class="sheet" id="sheet" hidden><div>
+  <div class="hrow"><h2 class="grow" id="shtitle" style="margin:0">Elegir color</h2><button class="sm pri" id="shok">Listo</button></div>
+  <div class="seg" id="cslot" hidden style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px"><button data-s="0" class="sel">Color 1</button><button data-s="1">Color 2</button></div>
+  <div class="wheel" id="wheel"><canvas id="wc" width="560" height="560"></canvas><div class="knob" id="knob"></div></div>
+  <div class="quick"><input type="text" id="hexin" class="mono" maxlength="7" aria-label="Color en hexadecimal" spellcheck="false"></div>
+  <p class="hint" id="shhint" style="text-align:center;margin-top:10px"></p>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -246,7 +300,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MODES=[["Color fijo","",0,"Básicos"],["Automático","cycle",1,"Básicos"],["Respiración","breath",2,"Básicos"],["Destello","flash",3,"Básicos"],["Ritmo alegre","flash",4,"Ritmo"],["Ritmo suave","breath",5,"Ritmo"],["Deportivo","flash",6,"Ritmo"],["Brillo mágico","cycle",7,"Color"],["Color de ensueño","cycle",8,"Color"],["Color mágico","cycle",9,"Color"],["Salto 7 colores","flash",14,"Color"],["Ola multicolor","cycle",10,"Movimiento"],["Apertura","cycle",11,"Movimiento"],["Barrido","cycle",12,"Movimiento"],["Cola de cometa","cycle",13,"Movimiento"],["Primavera","breath",15,"Estaciones"],["Verano oceánico","cycle",20,"Estaciones"],["Cuento de otoño","breath",19,"Estaciones"],["Especial 1","cycle",50,"Especiales"],["Especial 2","cycle",51,"Especiales"]];
 const mName=i=>(S.names&&S.names[MODES[i][2]])||MODES[i][0];
-const SFX=[["arco","Arcoíris","linear-gradient(90deg,#f33,#fd0,#3e6,#0cf,#a4f,#f33)"],["resp","Respiración","linear-gradient(90deg,#0000,var(--c),#0000)"],["lat","Latido","linear-gradient(90deg,#300,#f24,#300,#f24,#300)"],["fuego","Fuego","linear-gradient(90deg,#f40,#fa0,#f20)"],["vela","Vela","linear-gradient(90deg,#f80,#fb5,#f90)"],["aurora","Aurora","linear-gradient(90deg,#2f8,#0cf,#93f)"],["oceano","Océano","linear-gradient(90deg,#036,#0bd,#06a)"],["atard","Atardecer","linear-gradient(90deg,#f36,#f80,#a2f)"],["cyber","Neón","linear-gradient(90deg,#f0c,#0ff)"],["poli","Policía","linear-gradient(90deg,#f22 50%,#25f 50%)"],["estrobo","Estrobo","repeating-linear-gradient(90deg,#fff 0 6px,#0000 6px 12px)"],["favs","Mis colores","linear-gradient(90deg,#f33,#0cf,#fd0)"],["musica","Música","repeating-linear-gradient(90deg,var(--c) 0 3px,#0000 3px 7px)"]];
+const SFX=[["arco","Arcoíris","linear-gradient(90deg,#f33,#fd0,#3e6,#0cf,#a4f,#f33)"],["resp","Respiración","linear-gradient(90deg,#0000,var(--c),#0000)"],["lat","Latido","linear-gradient(90deg,#300,#f24,#300,#f24,#300)"],["fuego","Fuego","linear-gradient(90deg,#f40,#fa0,#f20)"],["vela","Vela","linear-gradient(90deg,#f80,#fb5,#f90)"],["aurora","Aurora","linear-gradient(90deg,#2f8,#0cf,#93f)"],["oceano","Océano","linear-gradient(90deg,#036,#0bd,#06a)"],["atard","Atardecer","linear-gradient(90deg,#f36,#f80,#a2f)"],["cyber","Neón","linear-gradient(90deg,#f0c,#0ff)"],["poli","Policía","linear-gradient(90deg,#f22 50%,#25f 50%)"],["estrobo","Estrobo","repeating-linear-gradient(90deg,#fff 0 6px,#0000 6px 12px)"],["favs","Mis colores","linear-gradient(90deg,#f33,#0cf,#fd0)"]];
 const WARNS=[[1,"Aviso de radar"],[2,"Exceso de velocidad"],[3,"Ángulo muerto"],[4,"Cinturón sin abrochar"],[5,"Freno de mano"],[6,"Puerta abierta"]];
 const DEF={hello:"2e 81 01 01 {ck}",query:"2e 90 02 7c 00 {ck}",on:"2e 8d 04 00 48 {br} {br} {ck}",off:"2e 8d 04 00 08 {br} {br} {ck}",bright:"2e 8d 04 00 {pw} {br} {br} {ck}",color:"2e 8d 08 01 08 {r} {g} {b} {r2} {g2} {b2} {ck}",colormode:"2e 8d 05 02 30 00 {var} {spd10} {ck}",mode:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",speed:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",ack:"ff",dir:"",sens:"",warn:""};
 const TPLN={hello:"Saludo",query:"Consultar",ack:"Confirmar",colormode:"Modo color",on:"Encender",off:"Apagar",color:"Color",bright:"Brillo",mode:"Efecto",speed:"Velocidad",dir:"Dirección",sens:"Ritmo",warn:"Aviso"};
@@ -264,12 +318,12 @@ const PROTOS=[
   ["Trama corta 7e",{on:"7e 04 04 01 ff ff ff 00 ef",off:"7e 04 04 00 ff ff ff 00 ef",color:"7e 07 05 03 {r} {g} {b} 00 ef",bright:"",mode:"",speed:""}],
   ["Coche aa55",{on:"aa 55 01 01 {sum}",off:"aa 55 01 00 {sum}",color:"aa 55 03 {r} {g} {b} {sum}",bright:"",mode:"",speed:""}],
   ["RGB puro",{on:"",off:"",color:"{r} {g} {b}",bright:"",mode:"",speed:""}]];
-const SCN0=[{n:"Noche tranquila",z1:[255,120,30],z2:[255,90,20],br:30,mode:-1,fx:"",speed:30},{n:"Deportivo",z1:[255,20,20],z2:[255,255,255],br:90,mode:-1,fx:"",speed:50},{n:"Relax azul",z1:[0,120,255],z2:[0,200,255],br:50,mode:-1,fx:"oceano",speed:25},{n:"Fiesta",z1:[255,0,200],z2:[0,255,255],br:100,mode:-1,fx:"musica",speed:70}];
+const SCN0=[{n:"Noche tranquila",z1:[255,120,30],z2:[255,90,20],br:30,mode:-1,fx:"",speed:30},{n:"Deportivo",z1:[255,20,20],z2:[255,255,255],br:90,mode:-1,fx:"",speed:50},{n:"Relax azul",z1:[0,120,255],z2:[0,200,255],br:50,mode:-1,fx:"oceano",speed:25},{n:"Fiesta",z1:[255,0,200],z2:[0,255,255],br:100,mode:-1,fx:"arco",speed:70}];
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const OPT0={timer:0,auto:true,restore:true,link:"free",hap:true,night:{on:false,from:"22:00",to:"07:00",max:30},gain:[100,100,100],gam:false,dir:0,sens:60,mic:60,warn:{},limit:120};
 const S=Object.assign({h:192,s:1,br:80,zone:0,mode:-1,fx:"",speed:50,on:true,z1:[0,200,255],z2:[0,200,255],favs:["#ff2a2a","#ff8a00","#ffe600","#22e06b","#00c8ff","#2b4bff","#c43bff","#ffffff"],scenes:SCN0},load("la-state",{}));
-S.opt=Object.assign({},OPT0,S.opt||{});S.opt.night=Object.assign({},OPT0.night,S.opt.night);
+S.zone=0;S.opt=Object.assign({},OPT0,S.opt||{});S.opt.link="same";S.opt.night=Object.assign({},OPT0.night,S.opt.night);
 if(typeof S.mode!=="number"||S.mode>=MODES.length)S.mode=-1;
 let cfg=Object.assign({tpl:{...DEF},uuid:""},load("la-cfg",{}));cfg.tpl=Object.assign({...DEF},cfg.tpl);
 if((cfg.v||0)<2){cfg.tpl={...DEF};cfg.v=2;delete cfg.char;save("la-cfg",cfg)}
@@ -336,16 +390,16 @@ function paint(){
   $("cab").className="cab"+(S.on?"":" off")+(hw?" a-"+hw:"");
   $("pw").classList.toggle("on",S.on);
   $("br").value=S.br;$("bro").value=S.br+(night()&&S.br>S.opt.night.max?" ☾":"");$("sp").value=S.speed;$("spo").value=S.speed;
-  if(document.activeElement!==$("hexin"))$("hexin").value=rgbHex(cur);
+  if(document.activeElement!==$("hexin"))$("hexin").value=rgbHex(sheetMode?S.cust[slot]:cur);
+  $("curhex").textContent=rgbHex(cur);
   const name=!S.on?"Apagado":S.fx?SFX.find(x=>x[0]==S.fx)[1]:S.mode>=0?mName(S.mode):"Color fijo";
-  $("bdg").innerHTML="<b>"+esc(name)+"</b> · "+["todas las zonas","zona 1","zona 2"][S.zone];
-  document.querySelectorAll("#zones button").forEach(b=>b.classList.toggle("sel",+b.dataset.z==S.zone));
+  $("bdg").innerHTML="<b>"+esc(name)+"</b>"+(S.on&&S.mode>=0&&!S.fx&&vcap(MODES[S.mode][2])?" · variante "+(S.var?S.var:"P"):"")+(driving?" · "+Math.round(kmh)+" km/h":"");
+  renderVars();
   document.querySelectorAll("#modes button").forEach((b,i)=>b.classList.toggle("sel",i==S.mode&&!S.fx));
-  document.querySelectorAll("#vars button").forEach(b=>b.classList.toggle("sel",+b.dataset.v==(S.var||0)));
   document.querySelectorAll("#sfx button").forEach(b=>b.classList.toggle("sel",b.dataset.f==S.fx));
   $("micbox").hidden=S.fx!=="musica";
-  const w=$("wheel").clientWidth,a=S.h*Math.PI/180,rad=S.s*w/2;
-  Object.assign($("knob").style,{left:w/2+Math.cos(a)*rad+"px",top:w/2+Math.sin(a)*rad+"px",background:rgbHex(cur)});
+  const kc=sheetMode?S.cust[slot]:cur,kh=toHsv(kc),w=$("wheel").clientWidth,a=kh.h*Math.PI/180,rad=kh.s*w/2;
+  Object.assign($("knob").style,{left:w/2+Math.cos(a)*rad+"px",top:w/2+Math.sin(a)*rad+"px",background:rgbHex(kc)});
   $("sw").innerHTML=S.favs.map((f,i)=>`<button data-i="${i}" style="background:${esc(f)}" aria-label="Color ${esc(f)}"></button>`).join("")+`<button class="add" id="addf" aria-label="Guardar color actual">+</button>`;
   save("la-state",S)}
 function drawWheel(){
@@ -355,27 +409,22 @@ function drawWheel(){
   const w=x.createRadialGradient(R,R,0,R,R,R);w.addColorStop(0,"#fff");w.addColorStop(1,"#fff0");x.fillStyle=w;x.fill()}
 function linked(rgb){const{h,s}=toHsv(rgb);const l=S.opt.link;return l=="same"?rgb:l=="comp"?hsv(h+180,s):l=="ana"?hsv(h+40,s):null}
 function setColor(rgb,push=true){
-  const l=linked(rgb);
-  if(S.zone==0){S.z1=rgb;S.z2=l||rgb}
-  else if(S.zone==1){S.z1=rgb;if(l)S.z2=l}
-  else S.z2=rgb;
+  S.z1=rgb;S.z2=rgb;
   stopFx();S.mode=-1;paint();if(push)sendColors(S.z1,S.z2)}
 function pick(e){
   const r=$("wheel").getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
-  S.h=(Math.atan2(dy,dx)*180/Math.PI+360)%360;S.s=Math.min(1,Math.hypot(dx,dy)/(r.width/2));setColor(hsv(S.h,S.s))}
+  const h=(Math.atan2(dy,dx)*180/Math.PI+360)%360,sa=Math.min(1,Math.hypot(dx,dy)/(r.width/2));
+  if(sheetMode){setCust(hsv(h,sa));return}S.h=h;S.s=sa;setColor(hsv(h,sa))}
 const wh=$("wheel");
 wh.addEventListener("pointerdown",e=>{wh.setPointerCapture(e.pointerId);pick(e)});
 wh.addEventListener("pointermove",e=>{if(wh.hasPointerCapture(e.pointerId))pick(e)});
 wh.addEventListener("pointerup",buzz);
-$("hexin").addEventListener("change",e=>{let v=e.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return toast("Escribe un color como #FF8800");const c=hexRgb(v);Object.assign(S,toHsv(c));setColor(c)});
-document.querySelector(".quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
+$("hexin").addEventListener("change",e=>{let v=e.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return toast("Escribe un color como #FF8800");const c=hexRgb(v);if(sheetMode)return setCust(c);Object.assign(S,toHsv(c));setColor(c)});
+document.querySelector("#v-luz .quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
   const c=b.dataset.q=="warm"?[255,170,90]:b.dataset.q=="cold"?[220,235,255]:hsv(Math.random()*360,.7+Math.random()*.3);Object.assign(S,toHsv(c));setColor(c)});
 $("br").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright")});
 $("sp").addEventListener("input",e=>{S.speed=+e.target.value;paint();if(!S.fx&&S.mode>=0)send("speed")});
-$("zones").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();S.zone=+b.dataset.z;Object.assign(S,toHsv(S.zone==2?S.z2:S.z1));paint()});
 $("pw").addEventListener("click",()=>{buzz();S.on=!S.on;if(!S.on)stopFx(true);else if(S.fx)startFx(S.fx);paint();send(S.on?"on":"off");if(!S.on)clearTimer()});
-$("vars").innerHTML=[0,1,2,3,4,5,6].map(i=>`<button data-v="${i}">${i+1}</button>`).join("");
-$("vars").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();S.var=+b.dataset.v;paint();if(S.mode>=0&&!S.fx)send("mode")});
 function renderModes(){const gs=[...new Set(MODES.map(m=>m[3]))];
   $("modes").innerHTML=gs.map(g=>`<div class="grp">${esc(g)}</div><div class="modes">`+MODES.map((m,i)=>m[3]===g?`<button data-i="${i}">${esc(mName(i))}</button>`:"").join("")+"</div>").join("");paint()}
 let mlp=null,renI=-1;
@@ -395,9 +444,44 @@ $("sw").addEventListener("pointerdown",e=>{const b=e.target.closest("button[data
 $("sw").addEventListener("pointerup",()=>{if(lp!==-1)clearTimeout(lp)});
 $("sw").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(b.id=="addf"){const c=rgbHex(S.zone==2?S.z2:S.z1);if(!S.favs.includes(c))S.favs.push(c);paint();return}
   if(lp===-1){lp=0;return}const rgb=hexRgb(S.favs[+b.dataset.i]);Object.assign(S,toHsv(rgb));setColor(rgb)});
-document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
-  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x==b));
-  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("sel",v.id=="v-"+b.dataset.v));scrollTo(0,0)});
+function showView(n){document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("sel",x.dataset.v==n));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("sel",v.id=="v-"+n));scrollTo(0,0)}
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();showView(b.dataset.v)});
+let hlp;document.querySelector("h1").addEventListener("pointerdown",()=>{hlp=setTimeout(()=>{buzz();showView("tal")},1500)});
+document.querySelector("h1").addEventListener("pointerup",()=>clearTimeout(hlp));
+
+/* ---------- selector de color y variantes ---------- */
+let sheetMode=false,slot=0;
+S.cust=S.cust||[[255,0,72],[0,200,255]];S.vhide=S.vhide||{};S.vcap=S.vcap||{};
+const VCAP0=new Set([6,10,12,13,0x33]);
+const vcap=id=>VCAP0.has(id)||!!S.vcap[id];
+function openSheet(custom){sheetMode=!!custom;slot=0;$("sheet").hidden=false;$("cslot").hidden=!custom;
+  $("shtitle").textContent=custom?"Variante personalizada":"Elegir color";
+  $("shhint").textContent=custom?"Elige los dos colores que usará el efecto. Si el efecto no los usa, esta variante no cambiará nada.":"";
+  document.querySelectorAll("#cslot button").forEach(b=>b.classList.toggle("sel",+b.dataset.s===0));
+  if(custom){S.var=0;sendCust();send("mode")}
+  requestAnimationFrame(paint)}
+$("opencol").addEventListener("click",()=>{buzz();openSheet(false)});
+$("shok").addEventListener("click",()=>{buzz();$("sheet").hidden=true;sheetMode=false;paint()});
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")$("shok").click()});
+$("cslot").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;slot=+b.dataset.s;document.querySelectorAll("#cslot button").forEach(x=>x.classList.toggle("sel",x===b));paint()});
+function sendCust(){const a=out(S.cust[0]),b=out(S.cust[1]);send("color",{r:a[0],g:a[1],b:a[2],r2:b[0],g2:b[1],b2:b[2]},"c1")}
+function setCust(rgb){S.cust[slot]=rgb;preview(S.cust[0],S.cust[1],.25+effBr()/100*.75);paint();sendCust()}
+function renderVars(){
+  const id=S.mode>=0?MODES[S.mode][2]:-1,show=S.on&&S.mode>=0&&!S.fx&&vcap(id);
+  $("vrail").hidden=!show;document.body.classList.toggle("vr",show);if(!show)return;
+  const hid=S.vhide[id]||[],key=id+":"+hid.join(",");
+  if($("vars").dataset.k!==key){$("vars").dataset.k=key;
+    $("vars").innerHTML=[1,2,3,4,5,6].filter(v=>!hid.includes(v)).map(v=>`<button data-v="${v}">${v}</button>`).join("")+`<button data-v="0" aria-label="Personalizada">P</button>`}
+  document.querySelectorAll("#vars button").forEach(b=>b.classList.toggle("sel",+b.dataset.v===(S.var||0)))}
+let vlp=null;
+$("vars").addEventListener("pointerdown",e=>{const b=e.target.closest("button[data-v]");if(!b||b.dataset.v==="0")return;
+  vlp=setTimeout(()=>{vlp=-1;const id=MODES[S.mode][2],v=+b.dataset.v;S.vhide[id]=[...(S.vhide[id]||[]),v];buzz();toast("Variante "+v+" oculta en este efecto. Mantén pulsado «Var.» para recuperarlas.");paint()},650)});
+$("vars").addEventListener("pointerup",()=>{if(vlp!==-1)clearTimeout(vlp)});
+$("vars").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(vlp===-1){vlp=null;return}buzz();
+  const v=+b.dataset.v;if(v===0)return openSheet(true);S.var=v;paint();send("mode")});
+let llp;$("vlab").addEventListener("pointerdown",()=>{llp=setTimeout(()=>{delete S.vhide[MODES[S.mode][2]];buzz();toast("Variantes recuperadas");paint()},650)});
+$("vlab").addEventListener("pointerup",()=>clearTimeout(llp));
 
 /* ---------- efectos del móvil ---------- */
 let fxRun=null,fxT0=0,lastSend=0,noise=[.8,.8],mic=null,favI=0;
@@ -444,13 +528,14 @@ function stopFx(keep){fxRun=null;if(mic){try{mic.st.getTracks().forEach(t=>t.sto
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.fx&&S.on&&!fxRun&&S.fx!=="musica")startFx(S.fx)});
 
 /* ---------- escenas ---------- */
-function renderScn(){
+function renderScn(){if(typeof renderDrive==="function"&&$("ds0").options.length)setTimeout(renderDrive);
   $("scn").innerHTML=S.scenes.length?S.scenes.map((s,i)=>`<div class="scn"><span class="pv" style="background:linear-gradient(90deg,${rgbHex(s.z1)} 50%,${rgbHex(s.z2)} 50%)"></span><b>${esc(s.n)}</b><button class="sm" data-a="${i}">Aplicar</button><button class="sm" data-d="${i}" aria-label="Borrar ${esc(s.n)}">✕</button></div>`).join(""):'<p class="hint">Aún no hay escenas.</p>'}
 $("scn").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
   if(b.dataset.d!=null){S.scenes.splice(+b.dataset.d,1);renderScn();paint();return}
-  const s=S.scenes[+b.dataset.a];stopFx();Object.assign(S,{z1:[...s.z1],z2:[...s.z2],br:s.br,speed:s.speed,mode:s.mode??-1,on:true});Object.assign(S,toHsv(S.z1));
+  applyScene(S.scenes[+b.dataset.a]);toast("Escena: "+S.scenes[+b.dataset.a].n)});
+function applyScene(s,keepBr){if(!s)return;stopFx();Object.assign(S,{z1:[...s.z1],z2:[...s.z2],speed:s.speed,mode:s.mode??-1,on:true});if(!keepBr)S.br=s.br;Object.assign(S,toHsv(S.z1));
   send("on");send("bright");
-  if(s.fx)startFx(s.fx);else if(S.mode>=0)send("mode");else sendColors(S.z1,S.z2);paint();toast("Escena: "+s.n)});
+  if(s.fx)startFx(s.fx);else if(S.mode>=0){hwSent=MODES[S.mode][2];send("mode")}else sendColors(S.z1,S.z2);paint()}
 $("scns").addEventListener("click",()=>{const n=$("scnn").value.trim()||"Escena "+(S.scenes.length+1);S.scenes.push({n,z1:[...S.z1],z2:[...S.z2],br:S.br,mode:S.mode,fx:S.fx,speed:S.speed});$("scnn").value="";renderScn();paint();toast("Escena guardada")});
 
 /* ---------- ajustes ---------- */
@@ -468,7 +553,6 @@ bindChk("o-restore",()=>S.opt.restore,v=>S.opt.restore=v);
 bindChk("o-hap",()=>S.opt.hap,v=>S.opt.hap=v);
 bindChk("o-gam",()=>S.opt.gam,v=>{S.opt.gam=v;if(!fxRun)sendColors(S.z1,S.z2)});
 bindChk("n-on",()=>S.opt.night.on,v=>{S.opt.night.on=v;send("bright")});
-$("o-link").value=S.opt.link;$("o-link").addEventListener("change",e=>{S.opt.link=e.target.value;const l=linked(S.z1);if(l){S.z2=l;if(!fxRun)sendColors(S.z1,S.z2)}paint()});
 $("n-from").value=S.opt.night.from;$("n-to").value=S.opt.night.to;
 $("n-from").addEventListener("change",e=>{S.opt.night.from=e.target.value||"22:00";paint();send("bright")});
 $("n-to").addEventListener("change",e=>{S.opt.night.to=e.target.value||"07:00";paint();send("bright")});
@@ -490,6 +574,8 @@ function onNotif(c,v){
   if(v[0]!==0x2e)return;
   if(cfg.tpl.ack)try{write(build(cfg.tpl.ack,{}),"ack"+Math.random())}catch(e){}
   if(v[1]===0x7c&&v[3]===0x00&&v.length>=7){S.on=!!(v[4]&0x40);if(v[5]>0&&v[5]<=100)S.br=v[5];paint()}
+  if(v[1]===0x7c&&v[3]===0x02&&v.length>=8){const id=v[5],sub=v[6],i=MODES.findIndex(m=>m[2]===id);
+    if(i>=0&&id!==0&&!S.fx)S.mode=i;if(S.mode>=0&&MODES[S.mode][2]===id)S.var=sub;if(sub>=1)S.vcap[id]=1;paint()}
 }
 function setStatus(t,on){$("st").textContent=t;$("dot").classList.toggle("on",!!on);$("cn").textContent=on?"Desconectar":"Conectar";$("cn").classList.toggle("pri",!on)}
 let manualOff=false,retryT=null,watching=false;
@@ -634,7 +720,66 @@ $("tb").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");
 $("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(2)}s h=0x${x.h.toString(16)} ${x.op} ${x.v}`).join("\n");
   if(!txt)return toast("Aún no hay nada que copiar");try{await navigator.clipboard.writeText(txt);toast("Copiado: pégamelo en el chat")}catch(err){$("imp").value=txt;toast("No pude copiar; está en «Pegar config»")}});
 
-drawWheel();renderTpl();renderScn();renderModes();renderAuto();autoStart();
+/* ---------- conducción ---------- */
+const D=S.drive=Object.assign({mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
+function setGps(t){$("gpsst").textContent=t}
+function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+function onPos(p){if(simOn)return;let v=p.coords.speed;
+  if(v==null||isNaN(v)){v=lastFix?haversine(lastFix.coords,p.coords)/Math.max(.5,(p.timestamp-lastFix.timestamp)/1000):0}
+  lastFix=p;setGps("GPS ±"+Math.round(p.coords.accuracy)+" m");setSpeed(v*3.6)}
+function onPosErr(e){setGps(e.code===1?"Sin permiso de ubicación":"Sin señal GPS");if(e.code===1){toast("Permite la ubicación para esta web en el navegador");stopDrive()}}
+function setSpeed(k){const now=performance.now();k=Math.max(0,k);
+  hist.push([now,k]);hist=hist.filter(h=>now-h[0]<2500);
+  const peak=Math.max(0,...hist.filter(h=>now-h[0]>=700).map(h=>h[1]));
+  if(D.brake&&peak-k>=9&&peak>20&&now>brakeUntil){hist=[];brakeFlash()}
+  kmh=k;$("kmh").textContent=Math.round(k);applyDrive();paint()}
+function brakeFlash(){brakeUntil=performance.now()+1600;buzz();
+  const red=[255,0,0];preview(red,red,1);sendColors(red,red);
+  setTimeout(()=>{dLast={};applyDrive(true)},1650)}
+function applyDrive(force){
+  if(!driving||!S.on||performance.now()<brakeUntil)return;
+  const f=Math.min(1,kmh/D.max);
+  if(D.mode==="color"){const hue=Math.round(220*(1-f)/4)*4;if(!force&&dLast.hue===hue)return;dLast={hue};
+    const c=hsv(hue,1);stopFx();S.mode=-1;S.z1=c;S.z2=c;sendColors(c,c);return}
+  if(D.mode==="ritmo"){const spd=Math.max(1,Math.round(1+f*9)),i=Math.min(MODES.length-1,D.eff);
+    if(!force&&dLast.spd===spd&&S.mode===i)return;dLast={spd};
+    stopFx();S.mode=i;S.speed=spd*10;hwSent=MODES[i][2];send("mode",{spd10:spd});return}
+  if(D.mode==="tramos"){const cur=dLast.tr??-1,h=3;
+    let tr=kmh<D.t1?0:kmh<D.t2?1:2;
+    if(cur===1&&tr===0&&kmh>D.t1-h)tr=1;if(cur===2&&tr===1&&kmh>D.t2-h)tr=2;if(cur===0&&tr===1&&kmh<D.t1+h)tr=0;if(cur===1&&tr===2&&kmh<D.t2+h)tr=1;
+    if(!force&&tr===cur)return;dLast={tr};applyScene(S.scenes[D.sc[tr]],true)}}
+async function wake(on){try{if(on&&D.wake&&navigator.wakeLock){wl=await navigator.wakeLock.request("screen")}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&driving)wake(true)});
+function startDrive(){if(!navigator.geolocation&&!simOn)return toast("Este navegador no da la ubicación");
+  driving=true;dLast={};hist=[];$("drv").textContent="Parar";$("drv").classList.remove("pri");
+  if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+  wake(true);setSpeed(simOn?+$("dsimv").value:0)}
+function stopDrive(){driving=false;if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
+  $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps("GPS apagado");paint()}
+$("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()});
+function renderDrive(){
+  document.querySelectorAll("#dmodes button").forEach(b=>b.classList.toggle("sel",b.dataset.d===D.mode));
+  ["color","ritmo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
+  $("dmax").value=D.max;$("dmaxo").value=D.max+" km/h";$("dt1").value=D.t1;$("dt2").value=D.t2;$("dt2b").textContent=D.t2;
+  $("deff").innerHTML=MODES.map((m,i)=>i?`<option value="${i}">${esc(mName(i))}</option>`:"").join("");$("deff").value=D.eff;
+  const opts=S.scenes.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join("");
+  [0,1,2].forEach(k=>{$("ds"+k).innerHTML=opts;$("ds"+k).value=Math.min(D.sc[k],S.scenes.length-1)});
+  $("dbrake").checked=D.brake;$("dwake").checked=D.wake;save("la-state",S)}
+$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
+$("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max+" km/h";applyDrive()});
+$("dmax").addEventListener("change",renderDrive);
+$("deff").addEventListener("change",e=>{D.eff=+e.target.value;dLast={};renderDrive();applyDrive(true)});
+const num=(el,def)=>{const v=parseInt(el.value,10);return isNaN(v)?def:Math.max(5,Math.min(250,v))};
+$("dt1").addEventListener("change",e=>{D.t1=num(e.target,40);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
+$("dt2").addEventListener("change",e=>{D.t2=num(e.target,90);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
+[0,1,2].forEach(k=>$("ds"+k).addEventListener("change",e=>{D.sc[k]=+e.target.value;renderDrive();dLast={};applyDrive(true)}));
+$("dbrake").addEventListener("change",e=>{D.brake=e.target.checked;renderDrive()});
+$("dwake").addEventListener("change",e=>{D.wake=e.target.checked;renderDrive();wake(driving&&D.wake)});
+$("dsim").addEventListener("change",e=>{simOn=e.target.checked;if(simOn&&driving)setSpeed(+$("dsimv").value)});
+$("dsimv").addEventListener("input",e=>{$("dsimvo").value=e.target.value;if(simOn&&driving)setSpeed(+e.target.value)});
+
+drawWheel();renderTpl();renderScn();renderDrive();renderModes();renderAuto();autoStart();
 if(S.fx&&S.on&&S.fx!=="musica")startFx(S.fx);else{if(S.fx==="musica")S.fx="";paint()}
 new ResizeObserver(()=>paint()).observe($("wheel"));
 setInterval(()=>{if(S.opt.night.on)paint()},60000);
