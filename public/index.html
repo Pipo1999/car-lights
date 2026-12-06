@@ -186,14 +186,16 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <div class="hrow"><div class="grow"><div class="big" id="kmh">0</div><div class="st">km/h · <span id="gpsst">GPS apagado</span></div></div><button id="drv" class="pri">Empezar</button></div>
   </div>
   <div class="card"><h2>Modo</h2>
-    <div class="modes" id="dmodes" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="modes" id="dmodes" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <button data-d="color">Color por velocidad<i style="background:linear-gradient(90deg,#25f,#0c6,#fd0,#f22)"></i></button>
       <button data-d="ritmo">Efecto al ritmo<i style="background:repeating-linear-gradient(90deg,var(--c) 0 4px,#0000 4px 9px)"></i></button>
+      <button data-d="brillo">Brillo por velocidad<i style="background:linear-gradient(90deg,#0000,var(--c))"></i></button>
       <button data-d="tramos">Escenas por tramos<i style="background:linear-gradient(90deg,#f80 33%,#0cf 33% 66%,#f22 66%)"></i></button>
     </div>
-    <div class="sl"><label for="dmax">Velocidad máx.</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
+    <div class="sl"><label for="dmax">Máx. km/h</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
     <div class="dopt" id="d-color"><p class="hint">Azul parado, verde a media velocidad, amarillo y rojo al acercarte a la máxima.</p></div>
     <div class="dopt" id="d-ritmo"><label class="tg"><span>Efecto</span><select id="deff"></select></label><p class="hint">La velocidad del efecto de la centralita sigue a la del coche: lento parado, rápido a la máxima.</p></div>
+    <div class="dopt" id="d-brillo"><div class="sl"><label for="dbmin">Brillo parado</label><input type="range" id="dbmin" min="1" max="80"><output id="dbmino"></output></div><p class="hint">Mantiene tu color o efecto y sube el brillo con la velocidad, hasta el máximo a la velocidad máxima.</p></div>
     <div class="dopt" id="d-tramos">
       <div class="trow"><span>Hasta</span><input type="text" inputmode="numeric" id="dt1"><select id="ds0"></select></div>
       <div class="trow"><span>Hasta</span><input type="text" inputmode="numeric" id="dt2"><select id="ds1"></select></div>
@@ -721,7 +723,7 @@ $("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(
   if(!txt)return toast("Aún no hay nada que copiar");try{await navigator.clipboard.writeText(txt);toast("Copiado: pégamelo en el chat")}catch(err){$("imp").value=txt;toast("No pude copiar; está en «Pegar config»")}});
 
 /* ---------- conducción ---------- */
-const D=S.drive=Object.assign({mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+const D=S.drive=Object.assign({bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
 function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
@@ -745,6 +747,9 @@ function applyDrive(force){
   if(D.mode==="ritmo"){const spd=Math.max(1,Math.round(1+f*9)),i=Math.min(MODES.length-1,D.eff);
     if(!force&&dLast.spd===spd&&S.mode===i)return;dLast={spd};
     stopFx();S.mode=i;S.speed=spd*10;hwSent=MODES[i][2];send("mode",{spd10:spd});return}
+  if(D.mode==="brillo"){let b=Math.round(D.bmin+f*(100-D.bmin));if(night())b=Math.min(b,S.opt.night.max);
+    if(!force&&dLast.b!=null&&Math.abs(dLast.b-b)<2)return;dLast={b};send("bright",{br:b,br255:Math.round(b*2.55)});
+    if(force){if(S.fx)startFx(S.fx);else if(S.mode>=0){hwSent=MODES[S.mode][2];send("mode")}else sendColors(S.z1,S.z2)}return}
   if(D.mode==="tramos"){const cur=dLast.tr??-1,h=3;
     let tr=kmh<D.t1?0:kmh<D.t2?1:2;
     if(cur===1&&tr===0&&kmh>D.t1-h)tr=1;if(cur===2&&tr===1&&kmh>D.t2-h)tr=2;if(cur===0&&tr===1&&kmh<D.t1+h)tr=0;if(cur===1&&tr===2&&kmh<D.t2+h)tr=1;
@@ -755,25 +760,27 @@ function startDrive(){if(!navigator.geolocation&&!simOn)return toast("Este naveg
   driving=true;dLast={};hist=[];$("drv").textContent="Parar";$("drv").classList.remove("pri");
   if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
   wake(true);setSpeed(simOn?+$("dsimv").value:0)}
-function stopDrive(){driving=false;if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
+function stopDrive(){const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
   $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps("GPS apagado");paint()}
 $("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()});
 function renderDrive(){
   document.querySelectorAll("#dmodes button").forEach(b=>b.classList.toggle("sel",b.dataset.d===D.mode));
-  ["color","ritmo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
-  $("dmax").value=D.max;$("dmaxo").value=D.max+" km/h";$("dt1").value=D.t1;$("dt2").value=D.t2;$("dt2b").textContent=D.t2;
+  ["color","ritmo","brillo","tramos"].forEach(m=>$("d-"+m).hidden=D.mode!==m);
+  $("dbmin").value=D.bmin;$("dbmino").value=D.bmin+"%";
+  $("dmax").value=D.max;$("dmaxo").value=D.max;$("dt1").value=D.t1;$("dt2").value=D.t2;$("dt2b").textContent=D.t2;
   $("deff").innerHTML=MODES.map((m,i)=>i?`<option value="${i}">${esc(mName(i))}</option>`:"").join("");$("deff").value=D.eff;
   const opts=S.scenes.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join("");
   [0,1,2].forEach(k=>{$("ds"+k).innerHTML=opts;$("ds"+k).value=Math.min(D.sc[k],S.scenes.length-1)});
   $("dbrake").checked=D.brake;$("dwake").checked=D.wake;save("la-state",S)}
-$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
-$("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max+" km/h";applyDrive()});
+$("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
+$("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max;applyDrive()});
 $("dmax").addEventListener("change",renderDrive);
 $("deff").addEventListener("change",e=>{D.eff=+e.target.value;dLast={};renderDrive();applyDrive(true)});
 const num=(el,def)=>{const v=parseInt(el.value,10);return isNaN(v)?def:Math.max(5,Math.min(250,v))};
 $("dt1").addEventListener("change",e=>{D.t1=num(e.target,40);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
 $("dt2").addEventListener("change",e=>{D.t2=num(e.target,90);if(D.t2<=D.t1)D.t2=D.t1+10;renderDrive();applyDrive(true)});
 [0,1,2].forEach(k=>$("ds"+k).addEventListener("change",e=>{D.sc[k]=+e.target.value;renderDrive();dLast={};applyDrive(true)}));
+$("dbmin").addEventListener("input",e=>{D.bmin=+e.target.value;$("dbmino").value=D.bmin+"%";dLast={};applyDrive()});
 $("dbrake").addEventListener("change",e=>{D.brake=e.target.checked;renderDrive()});
 $("dwake").addEventListener("change",e=>{D.wake=e.target.checked;renderDrive();wake(driving&&D.wake)});
 $("dsim").addEventListener("change",e=>{simOn=e.target.checked;if(simOn&&driving)setSpeed(+$("dsimv").value)});
