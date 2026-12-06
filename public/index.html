@@ -758,17 +758,18 @@ $("xgo").addEventListener("click",async()=>{if(!wch)return toast("Conecta primer
 $("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k=>xmap[k]).join("\n"):"";if(!t)return toast("Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
-const ORIG={6:"7a 64 64 64 64 24",12:"03 60 06 00 00 40"};
-const TESTS=[["A · zona 1 apagada",6,"7a 00 64 64 64 24"],["B · zona 2 apagada",6,"7a 64 00 64 64 24"],["C · zona 3 apagada",6,"7a 64 64 00 64 24"],["D · zona 4 apagada",6,"7a 64 64 64 00 24"],
-  ["E · último valor a 0",6,"7a 64 64 64 64 00"],["F · todas al 30 %",6,"7a 1e 1e 1e 1e 24"],["G · 30 LED en vez de 96",12,"03 1e 06 00 00 40"],["H · 60 LED en vez de 96",12,"03 3c 06 00 00 40"]];
+const ORIG={3:"00",5:"00 04 00 00 00 00",6:"7a 64 64 64 64 24",9:"0a c0 c0 c0 09 ff 00 20",12:"03 60 06 00 00 40"};
+const TESTS=[["1 · 06 primer valor a 0",6,"00 64 64 64 64 24"],["2 · 06 primer valor a 35",6,"23 64 64 64 64 24"],
+  ["3 · 05 valor 1 a 35",5,"23 04 00 00 00 00"],["4 · 05 valor 2 a 35",5,"00 23 00 00 00 00"],["5 · 05 valores 3-6 a 35",5,"00 04 23 23 23 23"],
+  ["6 · 03 a 35",3,"23"],["7 · 09 valor 1 a 35",9,"23 c0 c0 c0 09 ff 00 20"],["8 · 09 valores 2-4 a 40",9,"0a 40 40 40 09 ff 00 20"]];
 const origOf=g=>{const r=xmap&&xmap[g];if(r){const b=r.split(" ");return b.slice(4,4+parseInt(b[2],16)-1).join(" ")}return ORIG[g]};
 const wgrp=(g,payload)=>{const n=payload.trim().split(/\s+/).length+1;write(build(`2e 8d ${h2(n)} ${h2(g)} ${payload} {ck}`,{}),"t"+g)};
-let tT=null;
+let tT=null,lastG=null;
 $("tests").innerHTML=TESTS.map((t,i)=>`<button data-t="${i}">${esc(t[0])}</button>`).join("");
 $("tests").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
-  const [n,g,val]=TESTS[+b.dataset.t];clearTimeout(tT);[6,12].forEach(x=>{if(x!==g)wgrp(x,origOf(x))});wgrp(g,val);$("tst").textContent="Probando "+n.split(" · ")[0]+"…";
+  const [n,g,val]=TESTS[+b.dataset.t];clearTimeout(tT);[3,5,6,9].forEach(x=>{if(x!==g&&x===lastG)wgrp(x,origOf(x))});lastG=g;wgrp(g,val);$("tst").textContent="Probando "+n.split(" · ")[0]+"…";
   tT=setTimeout(()=>{wgrp(g,origOf(g));$("tst").textContent="Restaurado"},5000)});
-$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);wgrp(6,origOf(6));wgrp(12,origOf(12));$("tst").textContent="Restaurado";toast("Valores originales enviados")});
+$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);[3,5,6,9].forEach(x=>wgrp(x,origOf(x)));$("tst").textContent="Restaurado";toast("Valores originales enviados")});
 
 /* ---------- puertas (apartado 06) ---------- */
 const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
