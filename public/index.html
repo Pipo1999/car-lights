@@ -64,7 +64,7 @@ input[type=range]{flex:1;height:40px;accent-color:var(--c)}
 .sw button{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid #0000}
 .sw button.add{border:1px dashed var(--mute);background:transparent;font-size:22px;color:var(--mute)}
 .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.modes button{font-size:13.5px;font-weight:500;min-height:52px;padding:6px 8px;line-height:1.2}
+.modes button{hyphens:auto;overflow-wrap:break-word;font-size:13.5px;font-weight:500;min-height:52px;padding:6px 8px;line-height:1.2}
 .modes button.sel{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--panel2))}
 .grp{font-size:13px;color:var(--mute);margin:14px 0 8px;font-weight:600}.grp:first-child{margin-top:0}
 .ctl{margin-top:16px;padding-top:4px;border-top:1px solid var(--line)}
@@ -163,6 +163,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <div class="quick" style="justify-content:flex-start;margin-top:12px">
       <button class="sm" data-q="warm">Blanco cálido</button><button class="sm" data-q="cold">Blanco frío</button><button class="sm" data-q="rnd">Aleatorio</button>
     </div>
+  </div>
+  <div class="card"><h2>Brillo por zonas</h2>
+    <p class="hint">La barra de la derecha cambia las dos a la vez.</p>
+    <div class="sl"><label for="bz1">Zona 1</label><input type="range" id="bz1" min="1" max="100"><output id="bz1o"></output></div>
+    <div class="sl"><label for="bz2">Zona 2</label><input type="range" id="bz2" min="1" max="100"><output id="bz2o"></output></div>
   </div>
   <div class="card"><h2>Puertas</h2>
     <p class="hint">Cada puerta tiene su propia barra: 0 vacía y se va llenando al subir; hacia 70 ya está llena.</p>
@@ -324,11 +329,11 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MODES=[["Color fijo","",0,"Básicos"],["Automático","cycle",1,"Básicos"],["Respiración","breath",2,"Básicos"],["Destello","flash",3,"Básicos"],["Ritmo alegre","flash",4,"Ritmo"],["Ritmo suave","breath",5,"Ritmo"],["Deportivo","flash",6,"Ritmo"],["Brillo mágico","cycle",7,"Color"],["Color de ensueño","cycle",8,"Color"],["Color mágico","cycle",9,"Color"],["Salto 7 colores","flash",14,"Color"],["Ola multicolor","cycle",10,"Movimiento"],["Apertura","cycle",11,"Movimiento"],["Barrido","cycle",12,"Movimiento"],["Cola de cometa","cycle",13,"Movimiento"],["Primavera","breath",15,"Estaciones"],["Verano oceánico","cycle",20,"Estaciones"],["Música","flash",19,"Ritmo"],["Especial 1","cycle",50,"Especiales"],["Especial 2","cycle",51,"Especiales"]];
+const MODES=[["De un solo color","",0,"Básicos"],["Automático","cycle",1,"Básicos"],["Respiración","breath",2,"Básicos"],["Estroboscópico","flash",3,"Básicos"],["Ritmo alegre","flash",4,"Ritmo (micro de la centralita)"],["Ritmo suave","breath",5,"Ritmo (micro de la centralita)"],["Deporte","flash",6,"Ritmo (micro de la centralita)"],["Ritmo musical","flash",19,"Ritmo (micro de la centralita)"],["Ritmo del espectro","cycle",20,"Ritmo (micro de la centralita)"],["Ritmo del arco iris","cycle",21,"Ritmo (micro de la centralita)"],["Ritmo dinámico","flash",22,"Ritmo (micro de la centralita)"],["Deslumbrar","flash",7,"Color"],["Iridiscencia","cycle",8,"Color"],["Magia","cycle",9,"Color"],["Iluminación dinámica","cycle",23,"Color"],["Onda a todo color","cycle",10,"Movimiento"],["Pergamino de apertura","cycle",11,"Movimiento"],["Desplazamiento a todo color","cycle",12,"Movimiento"],["Cola de cometa","cycle",13,"Movimiento"],["Movimiento del arco iris","cycle",14,"Movimiento"],["Flotante","cycle",50,"Movimiento"],["Modo de pila","cycle",51,"Movimiento"],["Flores de primavera","breath",15,"Estaciones"],["Océano de verano","cycle",16,"Estaciones"],["Cuento de hadas de otoño","breath",17,"Estaciones"],["Sonata de invierno","breath",18,"Estaciones"]];
 const mName=i=>(S.names&&S.names[MODES[i][2]])||MODES[i][0];
 const SFX=[["arco","Arcoíris","linear-gradient(90deg,#f33,#fd0,#3e6,#0cf,#a4f,#f33)"],["resp","Respiración","linear-gradient(90deg,#0000,var(--c),#0000)"],["lat","Latido","linear-gradient(90deg,#300,#f24,#300,#f24,#300)"],["fuego","Fuego","linear-gradient(90deg,#f40,#fa0,#f20)"],["vela","Vela","linear-gradient(90deg,#f80,#fb5,#f90)"],["aurora","Aurora","linear-gradient(90deg,#2f8,#0cf,#93f)"],["oceano","Océano","linear-gradient(90deg,#036,#0bd,#06a)"],["atard","Atardecer","linear-gradient(90deg,#f36,#f80,#a2f)"],["cyber","Neón","linear-gradient(90deg,#f0c,#0ff)"],["poli","Policía","linear-gradient(90deg,#f22 50%,#25f 50%)"],["estrobo","Estrobo","repeating-linear-gradient(90deg,#fff 0 6px,#0000 6px 12px)"],["favs","Mis colores","linear-gradient(90deg,#f33,#0cf,#fd0)"]];
 const WARNS=[[1,"Aviso de radar"],[2,"Exceso de velocidad"],[3,"Ángulo muerto"],[4,"Cinturón sin abrochar"],[5,"Freno de mano"],[6,"Puerta abierta"]];
-const DEF={hello:"2e 81 01 01 {ck}",query:"2e 90 02 7c 00 {ck}",on:"2e 8d 04 00 48 {br} {br} {ck}",off:"2e 8d 04 00 08 {br} {br} {ck}",bright:"2e 8d 04 00 {pw} {br} {br} {ck}",color:"2e 8d 08 01 08 {r} {g} {b} {r2} {g2} {b2} {ck}",colormode:"2e 8d 05 02 30 00 {var} {spd10} {ck}",mode:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",speed:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",ack:"ff",dir:"",sens:"",warn:""};
+const DEF={hello:"2e 81 01 01 {ck}",query:"2e 90 02 7c 00 {ck}",on:"2e 8d 04 00 48 {br} {br2} {ck}",off:"2e 8d 04 00 08 {br} {br2} {ck}",bright:"2e 8d 04 00 {pw} {br} {br2} {ck}",color:"2e 8d 08 01 08 {r} {g} {b} {r2} {g2} {b2} {ck}",colormode:"2e 8d 05 02 30 00 {var} {spd10} {ck}",mode:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",speed:"2e 8d 05 02 30 {mode} {var} {spd10} {ck}",ack:"ff",dir:"",sens:"",warn:""};
 const TPLN={hello:"Saludo",query:"Consultar",ack:"Confirmar",colormode:"Modo color",on:"Encender",off:"Apagar",color:"Color",bright:"Brillo",mode:"Efecto",speed:"Velocidad",dir:"Dirección",sens:"Ritmo",warn:"Aviso"};
 const UUIDS=[0xae3a,0xaf30,0xffe0,0xffe5,0xfff0,0xffd0,0xffd5,0xff00,0xffb0,0xae00,0xae30,0xfee7,0x1910,0xfe59,0xa950,0x18f0,0xfff3,0xffa0,0xffc0,0xfd00,0x00ff,0xa000,0xfa00,0xff10,0xfee9,0xfe00,0xfff1,0xffe1,0x1800,0x1801,0x180a,
   "6e400001-b5a3-f393-e0a9-e50e24dcca9e","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000fee9-0000-1000-8000-00805f9b34fb","d44bc439-abfd-45a2-b575-925416129600","00010203-0405-0607-0809-0a0b0c0d1910","0000a950-0000-1000-8000-00805f9b34fb"];
@@ -349,10 +354,10 @@ const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}c
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const OPT0={timer:0,auto:true,restore:true,link:"free",hap:true,night:{on:false,from:"22:00",to:"07:00",max:30},gain:[100,100,100],gam:false,dir:0,sens:60,mic:60,warn:{},limit:120};
 const S=Object.assign({h:192,s:1,br:80,zone:0,mode:-1,fx:"",speed:50,on:true,z1:[0,200,255],z2:[0,200,255],favs:["#ff2a2a","#ff8a00","#ffe600","#22e06b","#00c8ff","#2b4bff","#c43bff","#ffffff"],scenes:SCN0},load("la-state",{}));
-S.zone=0;S.opt=Object.assign({},OPT0,S.opt||{});S.opt.link="same";S.opt.night=Object.assign({},OPT0.night,S.opt.night);
+if(!S.namesV2){S.names={};S.namesV2=1;S.mode=-1}S.zone=0;S.opt=Object.assign({},OPT0,S.opt||{});S.opt.link="same";S.opt.night=Object.assign({},OPT0.night,S.opt.night);
 if(typeof S.mode!=="number"||S.mode>=MODES.length)S.mode=-1;
 let cfg=Object.assign({tpl:{...DEF},uuid:""},load("la-cfg",{}));cfg.tpl=Object.assign({...DEF},cfg.tpl);
-if((cfg.v||0)<2){cfg.tpl={...DEF};cfg.v=2;delete cfg.char;save("la-cfg",cfg)}
+if((cfg.v||0)<3){cfg.tpl={...DEF};cfg.v=3;save("la-cfg",cfg)}
 let dev=null,wch=null,chars=[];
 const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600)};
 const log=m=>{const l=$("log");l.textContent=(new Date().toLocaleTimeString()+"  "+m+"\n"+l.textContent).slice(0,6000)};
@@ -368,7 +373,7 @@ const scale=(c,v)=>c.map(x=>x*v);
 
 /* ---------- comandos ---------- */
 function build(t,v){
-  let s=t.replace(/\{(r|g|b|r2|g2|b2|br|br255|mode|speed|spd10|var|pw|zone|dir|sens|id|on|limit)\}/g,(_,k)=>h2(v[k]??0)).replace(/\s+/g,"");
+  let s=t.replace(/\{(r|g|b|r2|g2|b2|br|br2|br255|mode|speed|spd10|var|pw|zone|dir|sens|id|on|limit)\}/g,(_,k)=>h2(v[k]??0)).replace(/\s+/g,"");
   const out=[];let i=0;
   while(i<s.length){
     if(s.startsWith("{sum}",i)){out.push(out.reduce((a,b)=>a+b,0)&255);i+=5;continue}
@@ -389,11 +394,12 @@ async function write(bytes,key){
   busy=false}
 const night=()=>{const o=S.opt.night;if(!o.on)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=t=>{const[a,b]=t.split(":").map(Number);return a*60+b},f=p(o.from),to=p(o.to);return f<=to?m>=f&&m<to:m>=f||m<to};
 const effBr=()=>night()?Math.min(S.br,S.opt.night.max):S.br;
+const effBr2=()=>{const b=S.br2??S.br;return night()?Math.min(b,S.opt.night.max):b};
 const out=c=>c.map((x,i)=>{let v=Math.max(0,Math.min(255,x))*S.opt.gain[i]/100;if(S.opt.gam)v=255*Math.pow(v/255,2.2);return v});
 function send(kind,extra={},key){
   const t=cfg.tpl[kind];if(!t)return false;
   const c=out(S.zone==2?S.z2:S.z1);
-  const v={r:c[0],g:c[1],b:c[2],br:effBr(),br255:Math.round(effBr()*2.55),mode:S.mode>=0?MODES[S.mode][2]:0,speed:S.speed,spd10:Math.max(1,Math.round(S.speed/10)),var:S.var||0,pw:S.on?0x48:0x08,r2:c[0],g2:c[1],b2:c[2],zone:S.zone,dir:S.opt.dir,sens:S.opt.sens,limit:S.opt.limit,...extra};
+  const v={r:c[0],g:c[1],b:c[2],br:effBr(),br2:extra.br!=null?extra.br:effBr2(),br255:Math.round(effBr()*2.55),mode:S.mode>=0?MODES[S.mode][2]:0,speed:S.speed,spd10:Math.max(1,Math.round(S.speed/10)),var:S.var||0,pw:S.on?0x48:0x08,r2:c[0],g2:c[1],b2:c[2],zone:S.zone,dir:S.opt.dir,sens:S.opt.sens,limit:S.opt.limit,...extra};
   try{const b=build(t,v);if(b.length)write(b,key||kind);return true}catch(e){toast(e.message);return false}}
 let hwSent=-1;
 function sendColors(c1,c2){
@@ -415,6 +421,7 @@ function paint(){
   const hw=S.mode>=0&&!S.fx?MODES[S.mode][1]:"";
   $("cab").className="cab"+(S.on?"":" off")+(hw?" a-"+hw:"");
   $("pw").classList.toggle("on",S.on);
+  $("bz1").value=S.br;$("bz1o").value=S.br;$("bz2").value=S.br2??S.br;$("bz2o").value=S.br2??S.br;
   $("br").value=S.br;$("bro").value=S.br+(night()&&S.br>S.opt.night.max?" ☾":"");$("sp").value=S.speed;$("spo").value=S.speed;
   if(document.activeElement!==$("hexin"))$("hexin").value=rgbHex(sheetMode?S.cust[slot]:cur);
   $("curhex").textContent=rgbHex(cur);
@@ -448,7 +455,7 @@ wh.addEventListener("pointerup",buzz);
 $("hexin").addEventListener("change",e=>{let v=e.target.value.trim();if(!v.startsWith("#"))v="#"+v;if(!/^#[0-9a-f]{6}$/i.test(v))return toast("Escribe un color como #FF8800");const c=hexRgb(v);if(sheetMode)return setCust(c);Object.assign(S,toHsv(c));setColor(c)});
 document.querySelector("#v-luz .quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();
   const c=b.dataset.q=="warm"?[255,170,90]:b.dataset.q=="cold"?[220,235,255]:hsv(Math.random()*360,.7+Math.random()*.3);Object.assign(S,toHsv(c));setColor(c)});
-$("br").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright")});
+$("br").addEventListener("input",e=>{S.br=+e.target.value;S.br2=S.br;paint();send("bright")});
 $("sp").addEventListener("input",e=>{S.speed=+e.target.value;paint();if(!S.fx&&S.mode>=0)send("speed")});
 $("pw").addEventListener("click",()=>{buzz();S.on=!S.on;if(!S.on)stopFx(true);else if(S.fx)startFx(S.fx);paint();send(S.on?"on":"off");if(!S.on)clearTimer()});
 function renderModes(){const gs=[...new Set(MODES.map(m=>m[3]))];
@@ -601,7 +608,7 @@ function onNotif(c,v){
   log("← "+c.uuid.slice(4,8)+": "+toHex(v));
   if(v[0]!==0x2e)return;
   if(cfg.tpl.ack)try{write(build(cfg.tpl.ack,{}),"ack"+Math.random())}catch(e){}
-  if(v[1]===0x7c&&v[3]===0x00&&v.length>=7){S.on=!!(v[4]&0x40);if(v[5]>0&&v[5]<=100)S.br=v[5];paint()}
+  if(v[1]===0x7c&&v[3]===0x00&&v.length>=7){S.on=!!(v[4]&0x40);if(v[5]>0&&v[5]<=100)S.br=v[5];if(v[6]>0&&v[6]<=100)S.br2=v[6];paint()}
   if(v[1]===0x7c&&v[3]===0x02&&v.length>=8){const id=v[5],sub=v[6],i=MODES.findIndex(m=>m[2]===id);
     if(i>=0&&id!==0&&!S.fx)S.mode=i;if(S.mode>=0&&MODES[S.mode][2]===id)S.var=sub;if(sub>=1)S.vcap[id]=1;paint()}
 }
@@ -773,6 +780,8 @@ $("tests").addEventListener("click",e=>{const b=e.target.closest("button[data-t]
     tT=setTimeout(()=>{restoreT();$("tst").textContent="Restaurado"},8000)},250)});
 $("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);tGroups=[1,3,5,6,9];restoreT();$("tst").textContent="Restaurado";toast("Valores originales enviados")});
 
+$("bz1").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright")});
+$("bz2").addEventListener("input",e=>{S.br2=+e.target.value;paint();send("bright")});
 /* ---------- puertas (apartado 06) ---------- */
 const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
 S.doors=S.doors||[100,100,100,100];
