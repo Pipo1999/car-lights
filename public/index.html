@@ -272,7 +272,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 
 <section class="view" id="v-tal">
   <div class="card"><h2>Pruebas de zonas y LED</h2>
-    <p class="hint">Cada prueba cambia un ajuste durante 5 segundos y luego vuelve a dejarlo como estaba. Mira las luces y apunta qué pasa en cada una.</p>
+    <p class="hint">Cada prueba pone las puertas a media barra y cambia un ajuste durante 8 segundos; luego lo deja todo como estaba. Fíjate en el color del relleno y del fondo.</p>
     <div class="modes" id="tests" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
     <div class="row" style="margin-top:10px"><button id="trest">Restaurar todo ahora</button><span class="st" id="tst"></span></div>
   </div>
@@ -758,18 +758,27 @@ $("xgo").addEventListener("click",async()=>{if(!wch)return toast("Conecta primer
 $("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k=>xmap[k]).join("\n"):"";if(!t)return toast("Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
-const ORIG={3:"00",5:"00 04 00 00 00 00",6:"7a 64 64 64 64 24",9:"0a c0 c0 c0 09 ff 00 20",12:"03 60 06 00 00 40"};
-const TESTS=[["1 · 06 primer valor a 0",6,"00 64 64 64 64 24"],["2 · 06 primer valor a 35",6,"23 64 64 64 64 24"],
-  ["3 · 05 valor 1 a 35",5,"23 04 00 00 00 00"],["4 · 05 valor 2 a 35",5,"00 23 00 00 00 00"],["5 · 05 valores 3-6 a 35",5,"00 04 23 23 23 23"],
-  ["6 · 03 a 35",3,"23"],["7 · 09 valor 1 a 35",9,"23 c0 c0 c0 09 ff 00 20"],["8 · 09 valores 2-4 a 40",9,"0a 40 40 40 09 ff 00 20"]];
+const ORIG={1:"08 bd 00 ff bd 00 ff",3:"00",5:"00 04 00 00 00 00",6:"7a 64 64 64 64 24",9:"0a c0 c0 c0 09 ff 00 20",12:"03 60 06 00 00 40"};
+const HALF="7a 23 23 23 23 24";
+const TESTS=[["1 · media barra (normal)",[[6,HALF]]],
+  ["2 · 09 fondo negro",[[6,HALF],[9,"0a 00 00 00 09 ff 00 20"]]],
+  ["3 · 09 fondo azul",[[6,HALF],[9,"0a 00 00 ff 09 ff 00 20"]]],
+  ["4 · 09 último color azul",[[6,HALF],[9,"0a c0 c0 c0 09 00 00 ff"]]],
+  ["5 · 09 todo a 0",[[6,HALF],[9,"00 00 00 00 00 00 00 00"]]],
+  ["6 · 01 colores a negro",[[6,HALF],[1,"08 00 00 00 00 00 00"]]],
+  ["7 · 01 colores a verde",[[6,HALF],[1,"08 00 ff 00 00 ff 00"]]],
+  ["8 · 05 a ff",[[6,HALF],[5,"ff ff ff ff ff ff"]]]];
 const origOf=g=>{const r=xmap&&xmap[g];if(r){const b=r.split(" ");return b.slice(4,4+parseInt(b[2],16)-1).join(" ")}return ORIG[g]};
 const wgrp=(g,payload)=>{const n=payload.trim().split(/\s+/).length+1;write(build(`2e 8d ${h2(n)} ${h2(g)} ${payload} {ck}`,{}),"t"+g)};
 let tT=null,lastG=null;
 $("tests").innerHTML=TESTS.map((t,i)=>`<button data-t="${i}">${esc(t[0])}</button>`).join("");
+let tGroups=[];
+const restoreT=()=>{tGroups.forEach(g=>g===6?sendDoors():g===1?(()=>{const x=out(S.z1),y=out(S.z2);send("color",{r:x[0],g:x[1],b:x[2],r2:y[0],g2:y[1],b2:y[2]},"c1")})():wgrp(g,origOf(g)));tGroups=[]};
 $("tests").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
-  const [n,g,val]=TESTS[+b.dataset.t];clearTimeout(tT);[3,5,6,9].forEach(x=>{if(x!==g&&x===lastG)wgrp(x,origOf(x))});lastG=g;wgrp(g,val);$("tst").textContent="Probando "+n.split(" · ")[0]+"…";
-  tT=setTimeout(()=>{wgrp(g,origOf(g));$("tst").textContent="Restaurado"},5000)});
-$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);[3,5,6,9].forEach(x=>wgrp(x,origOf(x)));$("tst").textContent="Restaurado";toast("Valores originales enviados")});
+  clearTimeout(tT);restoreT();const [n,steps]=TESTS[+b.dataset.t];
+  setTimeout(()=>{steps.forEach(([g,v])=>{tGroups.push(g);wgrp(g,v)});$("tst").textContent="Probando "+n.split(" · ")[0]+"… (8 s)";
+    tT=setTimeout(()=>{restoreT();$("tst").textContent="Restaurado"},8000)},250)});
+$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);tGroups=[1,3,5,6,9];restoreT();$("tst").textContent="Restaurado";toast("Valores originales enviados")});
 
 /* ---------- puertas (apartado 06) ---------- */
 const DOORS=[["Piloto",3],["Copiloto",0],["Trasera izq.",1],["Trasera der.",2]];
