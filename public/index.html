@@ -277,7 +277,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 
 <section class="view" id="v-tal">
   <div class="card"><h2>Pruebas de zonas y LED</h2>
-    <p class="hint">Cada prueba pone las puertas a media barra y cambia un valor del apartado 05 durante 8 segundos; luego lo deja todo como estaba. Fíjate en el color del relleno y del fondo, y en los colores de delante y de abajo.</p>
+    <p class="hint">Cada prueba pone las puertas a media barra y cambia el primer o el último valor de la orden de las puertas durante 8 segundos; luego lo deja todo como estaba. Fíjate en el color del relleno y del fondo, y en los colores de delante y de abajo.</p>
     <div class="modes" id="tests" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
     <div class="row" style="margin-top:10px"><button id="trest">Restaurar todo ahora</button><span class="st" id="tst"></span></div>
   </div>
@@ -767,7 +767,7 @@ $("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k
 
 const ORIG={1:"08 bd 00 ff bd 00 ff",3:"00",5:"00 04 00 00 00 00",6:"7a 64 64 64 64 24",9:"0a c0 c0 c0 09 ff 00 20",12:"03 60 06 00 00 40"};
 const HALF="7a 23 23 23 23 24";
-const TESTS=[["1 · 05 valor 1 a 1",[[6,HALF],[5,"01 04 00 00 00 00"]]],["2 · 05 valor 1 a 2",[[6,HALF],[5,"02 04 00 00 00 00"]]],["3 · 05 valor 1 al máximo",[[6,HALF],[5,"ff 04 00 00 00 00"]]],["4 · 05 valor 2 al máximo",[[6,HALF],[5,"00 ff 00 00 00 00"]]],["5 · 05 valor 3 al máximo",[[6,HALF],[5,"00 04 ff 00 00 00"]]],["6 · 05 valor 4 al máximo",[[6,HALF],[5,"00 04 00 ff 00 00"]]],["7 · 05 valor 5 al máximo",[[6,HALF],[5,"00 04 00 00 ff 00"]]],["8 · 05 valor 6 al máximo",[[6,HALF],[5,"00 04 00 00 00 ff"]]]];
+const TESTS=[["1 · inicio a 0",[[6,"00 23 23 23 23 24"]]],["2 · inicio a 32",[[6,"20 23 23 23 23 24"]]],["3 · inicio a 64",[[6,"40 23 23 23 23 24"]]],["4 · inicio a 160",[[6,"a0 23 23 23 23 24"]]],["5 · final a 0",[[6,"7a 23 23 23 23 00"]]],["6 · final a 80",[[6,"7a 23 23 23 23 50"]]],["7 · final a 160",[[6,"7a 23 23 23 23 a0"]]],["8 · final a 255",[[6,"7a 23 23 23 23 ff"]]]];
 const origOf=g=>{const r=xmap&&xmap[g];if(r){const b=r.split(" ");return b.slice(4,4+parseInt(b[2],16)-1).join(" ")}return ORIG[g]};
 const wgrp=(g,payload)=>{const n=payload.trim().split(/\s+/).length+1;write(build(`2e 8d ${h2(n)} ${h2(g)} ${payload} {ck}`,{}),"t"+g)};
 let tT=null,lastG=null;
