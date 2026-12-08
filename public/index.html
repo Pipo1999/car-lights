@@ -280,7 +280,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
   <div class="card"><h2>Pruebas de zonas y LED</h2>
     <p class="hint">Cada prueba pone las puertas a media barra y cambia el primer o el último valor de la orden de las puertas durante 8 segundos; luego lo deja todo como estaba. Fíjate en el color del relleno y del fondo, y en los colores de delante y de abajo.</p>
     <div class="modes" id="tests" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
-    <div class="row" style="margin-top:10px"><button id="trest">Restaurar todo ahora</button><span class="st" id="tst"></span></div>
+    <div class="row" style="margin-top:10px"><button id="trest">Restaurar ajustes originales</button><span class="st" id="tst"></span></div>
   </div>
   <div class="card"><h2>Explorar la centralita</h2>
     <p class="hint">Pregunta a la centralita por sus 256 apartados solo para leerlos; no cambia nada. Tarda un minuto. Luego pulsa «Copiar» y pégalo en el chat.</p>
@@ -779,7 +779,10 @@ $("tests").addEventListener("click",e=>{const b=e.target.closest("button[data-t]
   clearTimeout(tT);restoreT();const [n,steps]=TESTS[+b.dataset.t];
   setTimeout(()=>{steps.forEach(([g,v])=>{tGroups.push(g);wgrp(g,v)});$("tst").textContent="Probando "+n.split(" · ")[0]+"… (8 s)";
     tT=setTimeout(()=>{restoreT();$("tst").textContent="Restaurado"},8000)},250)});
-$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);tGroups=[1,3,5,6,9];restoreT();$("tst").textContent="Restaurado";toast("Valores originales enviados")});
+$("trest").addEventListener("click",()=>{if(!wch)return toast("Conecta primero");clearTimeout(tT);tGroups=[];barPay=null;
+  // valores leídos de la centralita el 6/12 antes de cualquier prueba
+  [3,5,9,12].forEach(g=>wgrp(g,ORIG[g]));S.front=122;S.doors=[100,100,100,100];S.doorsSet=false;paintDoors();wgrp(6,ORIG[6]);
+  save("la-state",S);$("tst").textContent="Restaurado";toast("Ajustes de la centralita restaurados")});
 
 $("bz1").addEventListener("input",e=>{S.br=+e.target.value;paint();send("bright")});
 $("bz2").addEventListener("input",e=>{S.br2=+e.target.value;paint();send("bright")});
