@@ -789,10 +789,13 @@ $("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button
 $("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
   write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
+let w04T=null;
 $("w04").innerHTML=[1,2,3,4,5,8,16,64,128,255].map(v=>`<button data-v="${v}">${v}</button>`).join("");
 $("w04").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
-  if(!xmap)xmap={};const v=+b.dataset.v;wgrp(6,"23 23 23 23 23 24");setTimeout(()=>{write(build("2e 8d 02 04 "+h2(v)+" {ck}",{}),"wp");
-  $("xout").textContent=`Escrito 04 = ${v}\n`+$("xout").textContent;$("xst").textContent="Apartado 04 = "+v+". Mira el color de las barras."},300)});
+  if(!xmap)xmap={};const v=+b.dataset.v;clearInterval(w04T);wgrp(6,"23 23 23 23 23 24");
+  setTimeout(()=>{write(build("2e 8d 02 04 "+h2(v)+" {ck}",{}),"wp");$("xout").textContent=`Escrito 04 = ${v}\n`+$("xout").textContent},300);
+  let left=20;w04T=setInterval(()=>{if(--left<=0){clearInterval(w04T);$("xst").textContent="Fin de la prueba 04 = "+v;return}
+    wgrp(6,"23 23 23 23 23 24");$("xst").textContent=`Apartado 04 = ${v} · mirando la barra (${Math.ceil(left/2)} s)`},500)});
 $("xcp").addEventListener("click",async()=>{const t=$("xout").textContent.trim();if(!t)return toast(xmap?"La centralita no ha contestado nada":"Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
