@@ -21,7 +21,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
       - name: Instalar Capacitor (misma versión que pide el plugin de Bluetooth)
         run: |
           PEER=$(npm view @capacitor-community/bluetooth-le@latest peerDependencies --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p["@capacitor/core"]||"")})')
