@@ -295,7 +295,12 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
   </div>
   <div class="card"><h2>Explorar la centralita</h2>
     <p class="hint">Pregunta a la centralita por sus 256 apartados solo para leerlos; no cambia nada. Tarda un minuto. Luego pulsa «Copiar» y pégalo en el chat.</p>
-    <div class="row"><button id="xgo" class="pri">Explorar</button><button id="xcp">Copiar</button><span class="st" id="xst"></span></div>
+    <div class="row"><select id="xpre" style="width:auto"><option value="7c">Consulta 7c</option><option value="9c" selected>Consulta 9c</option><option value="all">Otras (1c…fc)</option></select><button id="xgo" class="pri">Explorar</button><button id="xcp">Copiar</button></div>
+    <div class="st" id="xst" style="margin-top:6px"></div>
+    <details style="margin-top:10px"><summary>Fase 2: escribir en apartados desconocidos (con riesgo)</summary>
+      <p class="hint">Cada botón escribe un 0 en un apartado que no se puede leer y apunta lo que contesta la centralita. Pulsa uno, mira las luces y dime qué pasa antes de pulsar el siguiente. No se puede deshacer automáticamente.</p>
+      <div class="modes" id="wprobe" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+    </details>
     <div class="log" id="xout" style="max-height:260px;margin-top:10px"></div>
   </div>
   <div class="card"><h2>Detector automático</h2>
@@ -616,7 +621,7 @@ bindRange("lim",()=>S.opt.limit,v=>{S.opt.limit=v;if(S.opt.warn[2])send("warn",{
 /* ---------- Bluetooth ---------- */
 let xmap=null;
 function onNotif(c,v){
-  if(xmap&&v[0]===0x2e&&v[1]===0x7c&&v.length>4){xmap[v[3]]=toHex(v);$("xout").textContent=Object.keys(xmap).map(k=>xmap[k]).join("\n")}
+  if(xmap&&v[0]===0x2e&&v.length>3){const k=h2(v[1])+h2(v[3]);xmap[k]=toHex(v);$("xout").textContent=Object.keys(xmap).map(k=>xmap[k]).join("\n")}
   log("← "+c.uuid.slice(4,8)+": "+toHex(v));
   if(v[0]!==0x2e)return;
   if(cfg.tpl.ack)try{write(build(cfg.tpl.ack,{}),"ack"+Math.random())}catch(e){}
@@ -769,11 +774,17 @@ $("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(
 
 $("xgo").addEventListener("click",async()=>{if(!wch)return toast("Conecta primero");
   xmap={};$("xout").textContent="";$("xgo").disabled=true;stopFx();
-  for(let g=0;g<256;g++){$("xst").textContent=`Apartado ${g+1} de 256 · ${Object.keys(xmap).length} con respuesta`;
-    try{write(build("2e 90 02 7c "+h2(g)+" {ck}",{}),"x")}catch(e){}
-    await new Promise(r=>setTimeout(r,130))}
+  const pv=$("xpre").value,pres=pv==="all"?["1c","3c","5c","bc","dc","fc"]:[pv];
+  for(const pr of pres)for(let g=0;g<256;g++){$("xst").textContent=`Consulta ${pr} · apartado ${g+1} de 256 · ${Object.keys(xmap).length} respuestas`;
+    try{write(build("2e 90 02 "+pr+" "+h2(g)+" {ck}",{}),"x")}catch(e){}
+    await new Promise(r=>setTimeout(r,120))}
   await new Promise(r=>setTimeout(r,800));
   $("xst").textContent=`Listo · ${Object.keys(xmap).length} apartados con respuesta`;$("xgo").disabled=false});
+const WPROBE=["04","0a","0b","0e","0f","10","11","12","13"];
+$("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button>`).join("");
+$("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
+  if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
+  write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
 $("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k=>xmap[k]).join("\n"):"";if(!t)return toast("Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
