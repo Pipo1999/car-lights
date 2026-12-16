@@ -292,6 +292,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <p class="hint">Pulsa en orden y dime qué ves en la puerta del copiloto en cada paso. Cada botón manda una sola orden.</p>
     <div class="grp">1 · Activar el aviso del copiloto</div>
     <div class="modes" id="exA" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-x="04:10">Aviso 04 = 16</button><button data-x="04:00">Quitar aviso (04 = 0)</button></div>
+    <div class="grp">Mapa de avisos: valor del 04 (pon antes «Todas a 35»)</div>
+    <div class="modes" id="exD" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-x="06:23 23 23 23 23 24">Todas a 35</button><button data-x="04:01">04 = 1</button><button data-x="04:02">04 = 2</button><button data-x="04:04">04 = 4</button><button data-x="04:08">04 = 8</button><button data-x="04:10">04 = 16</button><button data-x="04:20">04 = 32</button><button data-x="04:40">04 = 64</button><button data-x="04:80">04 = 128</button><button data-x="04:03">04 = 3</button><button data-x="04:0c">04 = 12</button><button data-x="04:30">04 = 48</button><button data-x="04:c0">04 = 192</button><button data-x="04:50">04 = 80</button><button data-x="04:ff">04 = 255</button></div>
     <div class="grp">2 · Cambiar el nivel del copiloto (una vez)</div>
     <div class="modes" id="exB"><button data-x="06:7a 0a 64 64 64 24">Nivel 10</button><button data-x="06:7a 23 64 64 64 24">Nivel 35</button><button data-x="06:7a 3c 64 64 64 24">Nivel 60</button></div>
     <div class="grp">3 · Cambiar el color del aviso (apartado 09)</div>
@@ -800,7 +802,7 @@ $("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button
 $("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
   write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
-["exA","exB","exC"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
+["exA","exB","exC","exD"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   clearInterval(w04T);barPay=null;const [g,v]=b.dataset.x.split(":");wgrp(parseInt(g,16),v);if(!xmap)xmap={};
   $("xout").textContent=`Escrito ${g} = ${v}\n`+$("xout").textContent;$("exst").textContent="Enviado: "+b.textContent+". ¿Qué ves en la puerta del copiloto?"}));
 let w04T=null;
