@@ -89,6 +89,8 @@ textarea{min-height:120px}
 .scn{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .scn:last-child{border-bottom:0}
 #obdpick button{display:block;width:100%;text-align:left;margin-bottom:6px}#obdpick small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.dtc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line)}.dtc b{font:700 18px "Saira Semi Condensed",Inter,sans-serif}.dtc small{grid-column:2;color:var(--mute)}
+.tile{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.tile small{display:block;color:var(--mute);font-size:12.5px}.tile b{font:700 24px "Saira Semi Condensed",Inter,sans-serif;font-variant-numeric:tabular-nums}
 .scn .pv{width:44px;height:28px;border-radius:8px;flex:none}
 .scn b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tpl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px}
@@ -254,6 +256,10 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 </section>
 
 <section class="view" id="v-aj">
+  <div class="card"><h2>Diagnóstico del coche</h2>
+    <p class="hint">Con el adaptador OBD2: averías del motor, testigo y datos en directo.</p>
+    <button class="pri" id="opendiag">Abrir diagnóstico</button>
+  </div>
   <div class="card"><h2>Comportamiento</h2>
     <label class="tg"><span>Temporizador de apagado<small id="tmrs">Desactivado</small></span><select id="tmsel"><option value="0">No</option><option value="5">5 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hora</option><option value="120">2 horas</option></select></label>
     <label class="tg"><span>Conectar automáticamente<small id="autoinfo"></small></span><input type="checkbox" id="o-auto"></label>
@@ -284,6 +290,26 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <p class="hint">Las luces avisan con un color cuando pasa algo. Dependen de que tu centralita esté conectada a esas señales.</p>
     <div id="warns"></div>
     <div class="sl"><label for="lim">Límite</label><input type="range" id="lim" min="40" max="150" step="10"><output id="limo"></output></div>
+  </div>
+</section>
+
+<section class="view" id="v-diag">
+  <div class="card">
+    <div class="hrow"><h2 class="grow" style="margin:0">Diagnóstico</h2><button class="sm" id="dgback">Volver</button></div>
+    <div class="row" style="margin-top:10px"><span class="st grow" id="dgst">Adaptador sin conectar</span><button class="sm pri" id="dgcn">Conectar</button></div>
+  </div>
+  <div class="card"><h2>Testigo de avería</h2>
+    <div class="hrow"><div class="big" id="dgmil" style="font-size:40px">–</div><div class="grow hint" id="dgmilt" style="margin:0 0 0 12px">Pulsa «Leer averías»</div></div>
+  </div>
+  <div class="card"><h2>Averías del motor</h2>
+    <div class="row"><button class="pri" id="dgread">Leer averías</button><button id="dgclr">Borrar averías</button></div>
+    <p class="hint" id="dgclrh" hidden style="margin-top:10px">Borrar apaga el testigo y elimina los códigos, pero no repara nada: si el fallo sigue, volverá. También reinicia los autodiagnósticos del coche (tarda unos días de uso en completarlos; tenlo en cuenta antes de pasar la ITV). Hazlo con el contacto puesto y el motor parado. <button class="sm" id="dgclrok" style="margin-top:8px">Sí, borrar</button></p>
+    <div id="dglist" style="margin-top:12px"></div>
+    <p class="hint">Solo motor y emisiones (OBD2 genérico). ABS, airbag, cambio y confort de Mercedes no se pueden leer así.</p>
+  </div>
+  <div class="card"><h2>Datos en directo</h2>
+    <button id="dglive">Empezar</button>
+    <div id="dgtiles" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px"></div>
   </div>
 </section>
 
@@ -953,6 +979,7 @@ async function obdInit(name){obdSt("Iniciando el adaptador…");
   for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0"]){const r=await obdCmd(c,c==="ATZ"?4000:2000);obdLog(c+" → "+clean(r))}
   const r=await obdCmd("010D",12000);obdLog("010D → "+clean(r));
   if(obdParse(r)==null){obdSt(r==null?"El adaptador no contesta":"El adaptador responde, pero el coche no: ¿está arrancado?");return false}
+  const dp=clean(await obdCmd("ATDPN",2000));obd.can=/[6-9A-C]$/.test(dp.replace(/^A/,""));obdLog("Protocolo "+dp+(obd.can?" (CAN)":""));
   const f=await obdCmd("010D1",2000);obd.fast=obdParse(f)!=null;obdLog("010D1 → "+clean(f)+(obd.fast?" (modo rápido)":" (sin modo rápido)"));
   obd.ok=true;obdSt("Conectado: "+(name||"adaptador")+" · "+obdParse(r)+" km/h");return true}
 let sppL=false;
@@ -1003,6 +1030,61 @@ $("obdcp").addEventListener("click",async()=>{try{await navigator.clipboard.writ
 $("dsrc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();const was=driving;if(was)stopDrive();D.src=b.dataset.s;renderDrive();setGps(D.src==="obd"?"OBD en espera":"GPS apagado");
   if(D.src==="obd"&&!obd.ok&&cfg.obdName)obdConnect(false);if(was)startDrive()});
 setTimeout(()=>{if(!obd.ok&&!obd.busy&&D.src==="obd"&&((SPP()&&cfg.obdAddr)||(cfg.obdName&&navigator.bluetooth&&navigator.bluetooth.getDevices)))obdConnect(false)},2500);
+
+/* ---------- diagnóstico OBD2 ---------- */
+const DTC_ES={P0010:"Actuador del árbol de levas (admisión, banco 1)",P0011:"Distribución del árbol de levas adelantada (admisión, banco 1)",P0016:"Correlación cigüeñal / árbol de levas (banco 1, sensor A)",P0020:"Actuador del árbol de levas (admisión, banco 2)",P0021:"Distribución del árbol de levas adelantada (admisión, banco 2)",
+P0100:"Caudalímetro (MAF): fallo del circuito",P0101:"Caudalímetro (MAF): valor fuera de rango",P0102:"Caudalímetro (MAF): señal baja",P0103:"Caudalímetro (MAF): señal alta",P0105:"Sensor de presión del colector (MAP): circuito",P0106:"Sensor de presión del colector (MAP): fuera de rango",P0110:"Sensor de temperatura del aire de admisión: circuito",P0113:"Sensor de temperatura del aire de admisión: señal alta",P0115:"Sensor de temperatura del refrigerante: circuito",P0116:"Sensor de temperatura del refrigerante: fuera de rango",P0117:"Sensor de temperatura del refrigerante: señal baja",P0118:"Sensor de temperatura del refrigerante: señal alta",P0120:"Sensor de posición del acelerador/mariposa: circuito",P0121:"Sensor de posición de la mariposa: fuera de rango",P0128:"Termostato: el motor tarda en calentar",
+P0130:"Sonda lambda (banco 1, sensor 1): circuito",P0133:"Sonda lambda (banco 1, sensor 1): respuesta lenta",P0135:"Calentador de la sonda lambda (banco 1, sensor 1)",P0136:"Sonda lambda (banco 1, sensor 2): circuito",P0141:"Calentador de la sonda lambda (banco 1, sensor 2)",P0150:"Sonda lambda (banco 2, sensor 1): circuito",P0155:"Calentador de la sonda lambda (banco 2, sensor 1)",P0161:"Calentador de la sonda lambda (banco 2, sensor 2)",
+P0171:"Mezcla demasiado pobre (banco 1)",P0172:"Mezcla demasiado rica (banco 1)",P0174:"Mezcla demasiado pobre (banco 2)",P0175:"Mezcla demasiado rica (banco 2)",P0190:"Sensor de presión del raíl de combustible: circuito",P0191:"Sensor de presión del raíl de combustible: fuera de rango",P0200:"Inyectores: circuito",P0201:"Inyector cilindro 1",P0202:"Inyector cilindro 2",P0203:"Inyector cilindro 3",P0204:"Inyector cilindro 4",P0205:"Inyector cilindro 5",P0206:"Inyector cilindro 6",P0234:"Sobrepresión del turbo",P0299:"Falta de presión del turbo",
+P0300:"Fallos de encendido aleatorios o en varios cilindros",P0301:"Fallo de encendido en el cilindro 1",P0302:"Fallo de encendido en el cilindro 2",P0303:"Fallo de encendido en el cilindro 3",P0304:"Fallo de encendido en el cilindro 4",P0305:"Fallo de encendido en el cilindro 5",P0306:"Fallo de encendido en el cilindro 6",P0325:"Sensor de picado: circuito",P0335:"Sensor de posición del cigüeñal: circuito",P0340:"Sensor de posición del árbol de levas: circuito",
+P0380:"Bujías de precalentamiento: circuito",P0400:"Recirculación de gases (EGR): caudal",P0401:"EGR: caudal insuficiente",P0402:"EGR: caudal excesivo",P0403:"EGR: circuito",P0420:"Eficiencia del catalizador baja (banco 1)",P0430:"Eficiencia del catalizador baja (banco 2)",P0440:"Sistema de vapores de combustible (EVAP)",P0441:"EVAP: caudal de purga incorrecto",P0442:"EVAP: fuga pequeña",P0443:"EVAP: válvula de purga, circuito",P0455:"EVAP: fuga grande (revisa el tapón de gasolina)",P0456:"EVAP: fuga muy pequeña (revisa el tapón de gasolina)",
+P0470:"Sensor de presión de escape",P0500:"Sensor de velocidad del vehículo",P0505:"Control del ralentí",P0506:"Ralentí más bajo de lo esperado",P0507:"Ralentí más alto de lo esperado",P0560:"Tensión del sistema (batería)",P0562:"Tensión del sistema baja",P0563:"Tensión del sistema alta",P0600:"Comunicación con la centralita del motor",P0601:"Memoria de la centralita del motor",P0606:"Procesador de la centralita del motor",P0700:"Avería en el cambio automático (léela con un equipo Mercedes)",P0715:"Sensor de velocidad de entrada del cambio",P0720:"Sensor de velocidad de salida del cambio",
+P2002:"Filtro de partículas (DPF): eficiencia baja",P2452:"Sensor de presión diferencial del filtro de partículas",P2453:"Sensor de presión diferencial del DPF: fuera de rango",P242F:"Filtro de partículas: acumulación de ceniza",U0100:"Sin comunicación con la centralita del motor",U0101:"Sin comunicación con la centralita del cambio",U0121:"Sin comunicación con el ABS",U0155:"Sin comunicación con el cuadro de instrumentos"};
+const dtcDesc=c=>DTC_ES[c]||({P:"Motor / cambio",C:"Chasis",B:"Carrocería",U:"Red de comunicaciones"}[c[0]]+(c[1]==="0"?" (código genérico)":" (código del fabricante)"));
+function obdHex(r){if(r==null)return null;const L=r.replace(/SEARCHING\.\.\./gi,"").split(/[\r\n]+/).map(l=>l.replace(/\s/g,"").toUpperCase()).filter(Boolean);
+  if(L.some(l=>l.includes("NODATA")))return [];if(L.some(l=>/ERROR|UNABLE|STOPPED|\?/.test(l)))return null;
+  if(L.some(l=>/^[0-9A-F]:/.test(l)))return [L.filter(l=>/^[0-9A-F]:/.test(l)).map(l=>l.slice(2)).join("")];
+  return L.filter(l=>/^[0-9A-F]+$/.test(l)&&l.length>3)}
+function decDTC(h){const n=parseInt(h,16);if(!n)return null;return "PCBU"[n>>14]+((n>>12)&3)+h.slice(1).toUpperCase()}
+function parseDTCs(r,resp){const out=[],lines=obdHex(r);if(lines==null)return null;
+  for(const l of lines){let i=l.indexOf(resp);if(i<0)continue;let p=l.slice(i+2);
+    if(obd.can&&p.length>=2){const cnt=parseInt(p.slice(0,2),16);p=p.slice(2,2+cnt*4)}
+    for(let k=0;k+4<=p.length;k+=4){const c=decDTC(p.slice(k,k+4));if(c&&!out.includes(c))out.push(c)}}
+  return out}
+const pidVal=(r,pid)=>{const c=clean(r),i=c.indexOf("41"+pid);if(i<0)return null;const b=[];for(let k=i+4;k+2<=c.length&&b.length<4;k+=2)b.push(parseInt(c.substr(k,2),16));return b.length?b:null};
+const dgSt=t=>{$("dgst").textContent=t};
+function dgRefresh(){dgSt(obd.ok?"Conectado: "+(cfg.obdName||"adaptador")+(obd.can?" · CAN":""):"Adaptador sin conectar");$("dgcn").hidden=obd.ok}
+async function dgEnsure(){if(obd.ok)return true;if(!(cfg.obdAddr||cfg.obdName)){showView("car");D.src="obd";renderDrive();toast("Elige primero el adaptador en Conducir → Coche (OBD2)");return false}
+  dgSt("Conectando…");const ok=await obdConnect(false);dgRefresh();if(!ok)toast("No se pudo conectar con el adaptador: ¿está el contacto puesto?");return ok}
+$("opendiag").addEventListener("click",()=>{buzz();showView("diag");dgRefresh()});
+$("dgback").addEventListener("click",()=>{buzz();liveOn=false;$("dglive").textContent="Empezar";showView("aj")});
+$("dgcn").addEventListener("click",()=>{buzz();dgEnsure()});
+$("dgread").addEventListener("click",async()=>{buzz();if(!await dgEnsure())return;$("dgread").disabled=true;$("dglist").innerHTML='<p class="hint">Leyendo…</p>';
+  try{const st=pidVal(await obdCmd("0101",4000),"01");
+    if(st){const mil=!!(st[0]&0x80),n=st[0]&0x7f;$("dgmil").textContent=mil?"!":"OK";$("dgmil").style.color=mil?"#ffb020":"#3ddc84";
+      $("dgmilt").textContent=(mil?"Testigo de avería ENCENDIDO":"Testigo de avería apagado")+" · "+n+" código"+(n===1?"":"s")+" confirmado"+(n===1?"":"s")}
+    const groups=[["03","43","Confirmada"],["07","47","Pendiente"],["0A","4A","Permanente"]],found=[];
+    for(const [m,resp,tipo] of groups){const r=await obdCmd(m,6000);obdLog(m+" → "+clean(r));const c=parseDTCs(r,resp);if(c)c.forEach(x=>found.push([x,tipo]))}
+    $("dglist").innerHTML=found.length?found.map(([c,t])=>`<div class="dtc"><b>${esc(c)}</b><span>${esc(dtcDesc(c))}</span><small>${esc(t)} · <a href="https://www.google.com/search?q=${encodeURIComponent(c+" Mercedes W204")}" target="_blank" rel="noopener">buscar en internet</a></small></div>`).join("")
+      :'<p class="hint">No hay averías guardadas en el motor.</p>'}
+  catch(e){$("dglist").innerHTML='<p class="hint">Error al leer: '+esc(e.message||e)+'</p>'}
+  $("dgread").disabled=false});
+$("dgclr").addEventListener("click",()=>{buzz();$("dgclrh").hidden=!$("dgclrh").hidden});
+$("dgclrok").addEventListener("click",async()=>{buzz();if(!await dgEnsure())return;$("dgclrh").hidden=true;
+  const r=await obdCmd("04",8000);obdLog("04 → "+clean(r));const ok=clean(r).includes("44");
+  toast(ok?"Averías borradas":"El coche no ha aceptado el borrado (pon el contacto con el motor parado)");if(ok)$("dgread").click()});
+const LIVE=[["Revoluciones","0C",b=>Math.round((b[0]*256+b[1])/4)+" rpm"],["Velocidad","0D",b=>b[0]+" km/h"],["Temp. refrigerante","05",b=>(b[0]-40)+" °C"],["Temp. aire admisión","0F",b=>(b[0]-40)+" °C"],
+  ["Carga del motor","04",b=>Math.round(b[0]*100/255)+" %"],["Acelerador","11",b=>Math.round(b[0]*100/255)+" %"],["Combustible","2F",b=>Math.round(b[0]*100/255)+" %"],["Temp. exterior","46",b=>(b[0]-40)+" °C"]];
+let liveOn=false;
+$("dgtiles").innerHTML=LIVE.map((x,i)=>`<div class="tile"><small>${x[0]}</small><b id="lv${i}">–</b></div>`).join("")+`<div class="tile"><small>Batería</small><b id="lvbat">–</b></div>`;
+$("dglive").addEventListener("click",async()=>{buzz();if(liveOn){liveOn=false;$("dglive").textContent="Empezar";return}
+  if(!await dgEnsure())return;liveOn=true;$("dglive").textContent="Parar";const skip=new Set();
+  while(liveOn&&obd.ok&&$("v-diag").classList.contains("sel")){
+    for(let i=0;i<LIVE.length&&liveOn;i++){if(skip.has(i))continue;const r=await obdCmd("01"+LIVE[i][1],1500),b=pidVal(r,LIVE[i][1]);
+      if(b)$("lv"+i).textContent=LIVE[i][2](b);else if(obdHex(r)!==null&&!obdHex(r).length){skip.add(i);$("lv"+i).textContent="–";$("lv"+i).title="Este coche no da este dato"}}
+    const v=clean(await obdCmd("ATRV",1500));if(/^\d+(\.\d+)?V$/.test(v))$("lvbat").textContent=v.replace("V"," V");
+    await new Promise(r=>setTimeout(r,300))}
+  liveOn=false;$("dglive").textContent="Empezar"});
 
 drawWheel();renderTpl();renderScn();renderDrive();renderModes();renderAuto();autoStart();
 if(S.fx&&S.on&&S.fx!=="musica")startFx(S.fx);else{if(S.fx==="musica")S.fx="";paint()}
