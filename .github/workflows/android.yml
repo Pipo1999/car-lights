@@ -37,6 +37,7 @@ jobs:
           npx cap add android
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n  <uses-permission android:name="android.permission.WAKE_LOCK" />\n</manifest>#' $M
+          cp android-src/*.java android/app/src/main/java/es/pipo/luzambiente/
           npx cap sync android
       - name: Compilar APK (reintenta si el repositorio de Maven está saturado)
         run: |

@@ -2,7 +2,7 @@
 // con el Bluetooth nativo de Android (@capacitor-community/bluetooth-le).
 // Solo actúa dentro de la app nativa; en el navegador no hace nada.
 import { BleClient } from '@capacitor-community/bluetooth-le';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 
 if (Capacitor.isNativePlatform()) {
   let ready = null;
@@ -85,5 +85,6 @@ if (Capacitor.isNativePlatform()) {
     async getAvailability() { return true; },
   };
   Object.defineProperty(navigator, 'bluetooth', { value: bluetooth, configurable: true });
+  window.ClassicSerial = registerPlugin('ClassicSerial');
   window.__nativeApp = true;
 }
