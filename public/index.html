@@ -401,7 +401,7 @@ async function write(bytes,key){
   if(busy)return;busy=true;
   try{while(queue.length){const {b}=queue.shift();
     if(wch.properties.writeWithoutResponse&&wch.writeValueWithoutResponse)await wch.writeValueWithoutResponse(b);else await wch.writeValue(b);
-    if(!fxRun)log("→ "+toHex(b));await new Promise(r=>setTimeout(r,40))}}
+    if(!fxRun&&!driving)log("→ "+toHex(b));await new Promise(r=>setTimeout(r,25))}}
   catch(e){log("Error: "+e.message);toast("No se pudo enviar: "+e.message);queue=[]}
   busy=false}
 const night=()=>{const o=S.opt.night;if(!o.on)return false;const n=new Date(),m=n.getHours()*60+n.getMinutes(),p=t=>{const[a,b]=t.split(":").map(Number);return a*60+b},f=p(o.from),to=p(o.to);return f<=to?m>=f&&m<to:m>=f||m<to};
@@ -826,7 +826,7 @@ function setSpeed(k){const now=performance.now();k=Math.max(0,k);
   if(D.brake&&peak-k>=9&&peak>20&&now>brakeUntil){hist=[];brakeFlash()}
   kmhT=k;$("kmh").textContent=Math.round(k);
   if(!smoothT)smoothT=setInterval(()=>{if(!driving){clearInterval(smoothT);smoothT=null;return}
-    const d=kmhT-kmh;kmh=Math.abs(d)<.2?kmhT:kmh+d*.3;applyDrive()},60);
+    const d=kmhT-kmh;kmh=Math.abs(d)<.2?kmhT:kmh+d*.22;applyDrive()},30);
   paint()}
 function brakeFlash(){brakeUntil=performance.now()+1600;buzz();
   const red=[255,0,0];preview(red,red,1);sendColors(red,red);
@@ -915,6 +915,7 @@ async function obdInit(name){obdSt("Iniciando el adaptador…");
   for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0"]){const r=await obdCmd(c,c==="ATZ"?4000:2000);obdLog(c+" → "+clean(r))}
   const r=await obdCmd("010D",12000);obdLog("010D → "+clean(r));
   if(obdParse(r)==null){obdSt(r==null?"El adaptador no contesta":"El adaptador responde, pero el coche no: ¿está arrancado?");return false}
+  const f=await obdCmd("010D1",2000);obd.fast=obdParse(f)!=null;obdLog("010D1 → "+clean(f)+(obd.fast?" (modo rápido)":" (sin modo rápido)"));
   obd.ok=true;obdSt("Conectado: "+(name||"adaptador")+" · "+obdParse(r)+" km/h");return true}
 let sppL=false;
 async function obdConnectSpp(addr,name){if(obd.busy)return false;obd.busy=true;obdSt("Conectando con "+(name||addr)+"…");$("obdpick").hidden=true;
@@ -953,9 +954,11 @@ async function obdConnect(pick){
     const ok=await obdInit(d.name);if(ok&&d.name&&cfg.obdName!==d.name){cfg.obdName=d.name;delete cfg.obdAddr;save("la-cfg",cfg)}obd.busy=false;return ok}
   catch(e){const m=String(e.message||e);obdSt(/cancel/i.test(m)?"Búsqueda cancelada":"Error: "+m);obdLog("Error: "+m);obd.busy=false;return false}}
 async function obdLoop(){if(obd.loop)return;obd.loop=true;let fails=0;
-  while(driving&&D.src==="obd"&&obd.ok&&!simOn){const t0=performance.now(),k=obdParse(await obdCmd("010D",1500));
-    if(k!=null){fails=0;setGps("OBD · "+(cfg.obdName||"coche"));setSpeed(k)}else if(++fails===5)setGps("El coche no responde");
-    await new Promise(r=>setTimeout(r,Math.max(60,250-(performance.now()-t0))))}
+  let n=0,tc=performance.now();
+  while(driving&&D.src==="obd"&&obd.ok&&!simOn){const t0=performance.now(),r=await obdCmd(obd.fast?"010D1":"010D",1500),k=obdParse(r);
+    if(k!=null){fails=0;n++;const el=(performance.now()-tc)/1000;if(el>=2){setGps("OBD · "+(n/el).toFixed(1)+" lecturas/s");n=0;tc=performance.now()}setSpeed(k)}
+    else{if(obd.fast&&++fails>=2){obd.fast=false;obdLog("Modo rápido desactivado")}else if(++fails===5)setGps("El coche no responde")}
+    await new Promise(r=>setTimeout(r,Math.max(15,100-(performance.now()-t0))))}
   obd.loop=false}
 $("obdcn").addEventListener("click",()=>{buzz();if(SPP())return obdPicker();obdConnect(true).then(ok=>{if(ok&&driving&&D.src==="obd")obdLoop()})});
 $("obdcp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("obdlog").textContent);toast("Registro copiado")}catch(e){toast("Mantén pulsado el texto para copiarlo")}});
