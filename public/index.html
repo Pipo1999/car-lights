@@ -300,6 +300,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
     <details style="margin-top:10px"><summary>Fase 2: escribir en apartados desconocidos (con riesgo)</summary>
       <p class="hint">Cada botón escribe un 0 en un apartado que no se puede leer y apunta lo que contesta la centralita. Pulsa uno, mira las luces y dime qué pasa antes de pulsar el siguiente. No se puede deshacer automáticamente.</p>
       <div class="modes" id="wprobe" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+      <p class="hint" style="margin-top:14px">Apartado 04 con distintos valores (pone antes las barras a la mitad):</p>
+      <div class="modes" id="w04" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div>
     </details>
     <div class="log" id="xout" style="max-height:260px;margin-top:10px"></div>
   </div>
@@ -787,6 +789,10 @@ $("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button
 $("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
   write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
+$("w04").innerHTML=[1,2,3,4,5,8,16,64,128,255].map(v=>`<button data-v="${v}">${v}</button>`).join("");
+$("w04").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
+  if(!xmap)xmap={};const v=+b.dataset.v;wgrp(6,"23 23 23 23 23 24");setTimeout(()=>{write(build("2e 8d 02 04 "+h2(v)+" {ck}",{}),"wp");
+  $("xout").textContent=`Escrito 04 = ${v}\n`+$("xout").textContent;$("xst").textContent="Apartado 04 = "+v+". Mira el color de las barras."},300)});
 $("xcp").addEventListener("click",async()=>{const t=$("xout").textContent.trim();if(!t)return toast(xmap?"La centralita no ha contestado nada":"Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
