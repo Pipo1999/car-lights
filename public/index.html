@@ -198,6 +198,8 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 <section class="view" id="v-car">
   <div class="card">
     <div class="hrow"><div class="grow"><div class="big" id="kmh">0</div><div class="st">km/h · <span id="gpsst">GPS apagado</span></div></div><button id="drv" class="pri">Empezar</button></div>
+    <div class="sl" style="margin-top:14px"><label for="dmax">Velocidad máxima</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
+    <p class="hint" style="margin:2px 0 0">A esta velocidad las barras están llenas y los efectos al máximo.</p>
   </div>
   <div class="card"><h2>De dónde sale la velocidad</h2>
     <div class="seg" id="dsrc" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-s="gps">GPS del móvil</button><button data-s="obd">Coche (OBD2)</button></div>
@@ -216,7 +218,6 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
       <button data-d="brillo">Brillo por velocidad<i style="background:linear-gradient(90deg,#0000,var(--c))"></i></button>
       <button data-d="tramos">Escenas por tramos<i style="background:linear-gradient(90deg,#f80 33%,#0cf 33% 66%,#f22 66%)"></i></button>
     </div>
-    <div class="sl"><label for="dmax">Máx. km/h</label><input type="range" id="dmax" min="60" max="200" step="10"><output id="dmaxo"></output></div>
     <div class="dopt" id="d-barra">
       <label class="tg"><span>Llenado</span><select id="dfill"><option value="all">Todas a la vez</option><option value="seq">Una tras otra: delante, piloto, copiloto, traseras</option></select></label>
       <div class="sl"><label for="dfullf">Delante llena en</label><input type="range" id="dfullf" min="16" max="64"><output id="dfullfo"></output></div>
@@ -811,6 +812,7 @@ paintDoors();
 /* ---------- conducción ---------- */
 const D=S.drive=Object.assign({src:"gps",fill:"all",full:70,fullF:36,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
 let barPay=null,barKA=setInterval(()=>{if(driving&&D.mode==="barra"&&barPay&&S.on&&performance.now()>brakeUntil&&wch)wgrp(6,barPay)},700);
+let kmhT=0,smoothT=null;
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
 function haversine(a,b){const R=6371000,r=x=>x*Math.PI/180,dLa=r(b.latitude-a.latitude),dLo=r(b.longitude-a.longitude),q=Math.sin(dLa/2)**2+Math.cos(r(a.latitude))*Math.cos(r(b.latitude))*Math.sin(dLo/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
@@ -822,7 +824,10 @@ function setSpeed(k){const now=performance.now();k=Math.max(0,k);
   hist.push([now,k]);hist=hist.filter(h=>now-h[0]<2500);
   const peak=Math.max(0,...hist.filter(h=>now-h[0]>=700).map(h=>h[1]));
   if(D.brake&&peak-k>=9&&peak>20&&now>brakeUntil){hist=[];brakeFlash()}
-  kmh=k;$("kmh").textContent=Math.round(k);applyDrive();paint()}
+  kmhT=k;$("kmh").textContent=Math.round(k);
+  if(!smoothT)smoothT=setInterval(()=>{if(!driving){clearInterval(smoothT);smoothT=null;return}
+    const d=kmhT-kmh;kmh=Math.abs(d)<.2?kmhT:kmh+d*.3;applyDrive()},60);
+  paint()}
 function brakeFlash(){brakeUntil=performance.now()+1600;buzz();
   const red=[255,0,0];preview(red,red,1);sendColors(red,red);
   setTimeout(()=>{dLast={};applyDrive(true)},1650)}
