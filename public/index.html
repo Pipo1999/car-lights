@@ -773,19 +773,21 @@ $("cp").addEventListener("click",async()=>{const txt=rows.map(x=>`${x.t.toFixed(
   if(!txt)return toast("Aún no hay nada que copiar");try{await navigator.clipboard.writeText(txt);toast("Copiado: pégamelo en el chat")}catch(err){$("imp").value=txt;toast("No pude copiar; está en «Pegar config»")}});
 
 $("xgo").addEventListener("click",async()=>{if(!wch)return toast("Conecta primero");
-  xmap={};$("xout").textContent="";$("xgo").disabled=true;stopFx();
+  if(!xmap)xmap={};const before=Object.keys(xmap).length;$("xgo").disabled=true;stopFx();
   const pv=$("xpre").value,pres=pv==="all"?["1c","3c","5c","bc","dc","fc"]:[pv];
   for(const pr of pres)for(let g=0;g<256;g++){$("xst").textContent=`Consulta ${pr} · apartado ${g+1} de 256 · ${Object.keys(xmap).length} respuestas`;
     try{write(build("2e 90 02 "+pr+" "+h2(g)+" {ck}",{}),"x")}catch(e){}
     await new Promise(r=>setTimeout(r,120))}
   await new Promise(r=>setTimeout(r,800));
-  $("xst").textContent=`Listo · ${Object.keys(xmap).length} apartados con respuesta`;$("xgo").disabled=false});
+  const nuevos=Object.keys(xmap).length-before;
+  $("xst").textContent=nuevos?`Listo · ${nuevos} respuestas nuevas (${Object.keys(xmap).length} en total)`:`Listo · con la consulta ${pv} no ha contestado nada`;
+  if(!nuevos)$("xout").textContent=`Consulta ${pv}: sin respuestas\n`+$("xout").textContent;$("xgo").disabled=false});
 const WPROBE=["04","0a","0b","0e","0f","10","11","12","13"];
 $("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button>`).join("");
 $("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
   write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
-$("xcp").addEventListener("click",async()=>{const t=xmap?Object.keys(xmap).map(k=>xmap[k]).join("\n"):"";if(!t)return toast("Explora primero");
+$("xcp").addEventListener("click",async()=>{const t=$("xout").textContent.trim();if(!t)return toast(xmap?"La centralita no ha contestado nada":"Explora primero");
   try{await navigator.clipboard.writeText(t);toast("Copiado: pégalo en el chat")}catch(e){toast("No pude copiar; mantén pulsado el texto para copiarlo")}});
 
 const ORIG={1:"08 bd 00 ff bd 00 ff",3:"00",5:"00 04 00 00 00 00",6:"7a 64 64 64 64 24",9:"0a c0 c0 c0 09 ff 00 20",12:"03 60 06 00 00 40"};
