@@ -288,6 +288,17 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
 </section>
 
 <section class="view" id="v-tal">
+  <div class="card"><h2>Experimento: barra de color</h2>
+    <p class="hint">Pulsa en orden y dime qué ves en la puerta del copiloto en cada paso. Cada botón manda una sola orden.</p>
+    <div class="grp">1 · Activar el aviso del copiloto</div>
+    <div class="modes" id="exA" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-x="04:10">Aviso 04 = 16</button><button data-x="04:00">Quitar aviso (04 = 0)</button></div>
+    <div class="grp">2 · Cambiar el nivel del copiloto (una vez)</div>
+    <div class="modes" id="exB"><button data-x="06:7a 0a 64 64 64 24">Nivel 10</button><button data-x="06:7a 23 64 64 64 24">Nivel 35</button><button data-x="06:7a 3c 64 64 64 24">Nivel 60</button></div>
+    <div class="grp">3 · Cambiar el color del aviso (apartado 09)</div>
+    <div class="modes" id="exC"><button data-x="09:0a c0 c0 c0 09 00 ff 00">Verde</button><button data-x="09:0a c0 c0 c0 09 00 00 ff">Azul</button><button data-x="09:0a c0 c0 c0 09 ff 00 20">Original</button>
+      <button data-x="09:0a 00 ff 00 09 ff 00 20">Verde (otro sitio)</button><button data-x="09:0a 00 00 ff 09 ff 00 20">Azul (otro sitio)</button><button data-x="09:0a 00 00 00 09 ff 00 20">Negro (otro sitio)</button></div>
+    <div class="st" id="exst" style="margin-top:8px"></div>
+  </div>
   <div class="card"><h2>Pruebas de zonas y LED</h2>
     <p class="hint">Cada prueba pone las puertas a media barra y cambia el primer o el último valor de la orden de las puertas durante 8 segundos; luego lo deja todo como estaba. Fíjate en el color del relleno y del fondo, y en los colores de delante y de abajo.</p>
     <div class="modes" id="tests" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
@@ -789,6 +800,9 @@ $("wprobe").innerHTML=WPROBE.map(g=>`<button data-g="${g}">Apartado ${g}</button
 $("wprobe").addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
   if(!xmap)xmap={};const g=b.dataset.g;$("xout").textContent=(`Escrito ${g} = 00, esperando respuesta…\n`)+$("xout").textContent;
   write(build("2e 8d 02 "+g+" 00 {ck}",{}),"wp");b.disabled=true;$("xst").textContent="Apartado "+g+" escrito. Mira las luces y dime qué ha pasado."});
+["exA","exB","exC"].forEach(id=>$(id).addEventListener("click",e=>{const b=e.target.closest("button[data-x]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
+  clearInterval(w04T);barPay=null;const [g,v]=b.dataset.x.split(":");wgrp(parseInt(g,16),v);if(!xmap)xmap={};
+  $("xout").textContent=`Escrito ${g} = ${v}\n`+$("xout").textContent;$("exst").textContent="Enviado: "+b.textContent+". ¿Qué ves en la puerta del copiloto?"}));
 let w04T=null;
 $("w04").innerHTML=[1,2,3,4,5,8,16,64,128,255].map(v=>`<button data-v="${v}">${v}</button>`).join("");
 $("w04").addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;if(!wch)return toast("Conecta primero");buzz();
