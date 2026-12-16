@@ -198,6 +198,14 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
   <div class="card">
     <div class="hrow"><div class="grow"><div class="big" id="kmh">0</div><div class="st">km/h · <span id="gpsst">GPS apagado</span></div></div><button id="drv" class="pri">Empezar</button></div>
   </div>
+  <div class="card"><h2>De dónde sale la velocidad</h2>
+    <div class="seg" id="dsrc" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-s="gps">GPS del móvil</button><button data-s="obd">Coche (OBD2)</button></div>
+    <div id="obdbox" style="margin-top:12px">
+      <div class="row"><button id="obdcn" class="sm pri">Conectar adaptador</button><span class="st" id="obdst">Sin conectar</span></div>
+      <p class="hint" style="margin-top:8px">Con el adaptador ELM327 Bluetooth enchufado y el coche arrancado. La primera vez elige el adaptador en la lista; luego se conecta solo.</p>
+      <details><summary>Registro del adaptador</summary><div class="log" id="obdlog"></div><button class="sm" id="obdcp">Copiar registro</button></details>
+    </div>
+  </div>
   <div class="card"><h2>Modo</h2>
     <div class="modes" id="dmodes" style="grid-template-columns:repeat(2,minmax(0,1fr))">
       <button data-d="barra">Barra de velocidad<i style="background:linear-gradient(90deg,#ffd400 60%,#e8e8e8 60%)"></i></button>
@@ -231,7 +239,7 @@ details summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:36px;
       <div class="sl"><label for="dsimv">Velocidad</label><input type="range" id="dsimv" min="0" max="200" value="0"><output id="dsimvo">0</output></div>
     </details>
   </div>
-  <p class="hint">Usa el GPS del móvil. Funciona con la app abierta y en primer plano; Google Maps no comparte la velocidad con otras apps.</p>
+  <p class="hint">Con el GPS o con el adaptador OBD2, la app tiene que estar abierta y en primer plano.</p>
 </section>
 
 <section class="view" id="v-esc">
@@ -653,7 +661,7 @@ async function connect(){
 async function autoStart(){
   if(!navigator.bluetooth||!S.opt.auto||!cfg.devName)return;
   if(navigator.bluetooth.getDevices){
-    try{const list=await navigator.bluetooth.getDevices();const d=list.find(x=>x.name===cfg.devName)||list[0];
+    try{const list=await navigator.bluetooth.getDevices();const d=list.find(x=>x.name===cfg.devName);
       if(d){setStatus("Buscando las luces…",false);
         try{await setupDevice(d);return}catch(e){}
         if(d.watchAdvertisements&&!watching){watching=true;d.addEventListener("advertisementreceived",async()=>{if(!d.gatt.connected&&!manualOff){try{await setupDevice(d)}catch(e){}}});try{await d.watchAdvertisements()}catch(e){}}
@@ -799,7 +807,7 @@ $("dall").addEventListener("input",e=>{S.doors=S.doors.map(()=>+e.target.value);
 paintDoors();
 
 /* ---------- conducción ---------- */
-const D=S.drive=Object.assign({fill:"all",full:70,fullF:36,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
+const D=S.drive=Object.assign({src:"gps",fill:"all",full:70,fullF:36,bmin:10,mode:"color",max:120,eff:1,t1:40,t2:90,sc:[0,1,2],brake:true,wake:true},S.drive||{});
 let barPay=null,barKA=setInterval(()=>{if(driving&&D.mode==="barra"&&barPay&&S.on&&performance.now()>brakeUntil&&wch)wgrp(6,barPay)},700);
 let driving=false,kmh=0,gpsId=null,lastFix=null,wl=null,brakeUntil=0,hist=[],dLast={},simOn=false;
 function setGps(t){$("gpsst").textContent=t}
@@ -838,12 +846,14 @@ function applyDrive(force){
     if(!force&&tr===cur)return;dLast={tr};applyScene(S.scenes[D.sc[tr]],true)}}
 async function wake(on){try{if(on&&D.wake&&navigator.wakeLock){wl=await navigator.wakeLock.request("screen")}else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&driving)wake(true)});
-function startDrive(){if(!navigator.geolocation&&!simOn)return toast("Este navegador no da la ubicación");
+function startDrive(){const useObd=D.src==="obd"&&!simOn;
+  if(!useObd&&!navigator.geolocation&&!simOn)return toast("Este navegador no da la ubicación");
   driving=true;dLast={};hist=[];$("drv").textContent="Parar";$("drv").classList.remove("pri");
-  if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+  if(useObd){setGps(obd.ok?"OBD":"Conectando con el coche…");if(obd.ok)obdLoop();else obdConnect(false).then(ok=>{if(ok&&driving)obdLoop();else if(!ok)setGps("Sin adaptador OBD")})}
+  else if(navigator.geolocation&&!simOn){setGps("Buscando GPS…");gpsId=navigator.geolocation.watchPosition(onPos,onPosErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
   wake(true);setSpeed(simOn?+$("dsimv").value:0)}
 function stopDrive(){barPay=null;const wasB=D.mode==="brillo";driving=false;if(wasB)send("bright");if(D.mode==="barra")sendDoors();if(gpsId!=null)navigator.geolocation.clearWatch(gpsId);gpsId=null;lastFix=null;wake(false);
-  $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps("GPS apagado");paint()}
+  $("drv").textContent="Empezar";$("drv").classList.add("pri");setGps(D.src==="obd"?"OBD en espera":"GPS apagado");paint()}
 $("drv").addEventListener("click",()=>{buzz();driving?stopDrive():startDrive()});
 function renderDrive(){
   document.querySelectorAll("#dmodes button").forEach(b=>b.classList.toggle("sel",b.dataset.d===D.mode));
@@ -854,6 +864,7 @@ function renderDrive(){
   $("deff").innerHTML=MODES.map((m,i)=>i?`<option value="${i}">${esc(mName(i))}</option>`:"").join("");$("deff").value=D.eff;
   const opts=S.scenes.map((x,i)=>`<option value="${i}">${esc(x.n)}</option>`).join("");
   [0,1,2].forEach(k=>{$("ds"+k).innerHTML=opts;$("ds"+k).value=Math.min(D.sc[k],S.scenes.length-1)});
+  document.querySelectorAll("#dsrc button").forEach(b=>b.classList.toggle("sel",b.dataset.s===D.src));$("obdbox").hidden=D.src!=="obd";
   $("dbrake").checked=D.brake;$("dwake").checked=D.wake;save("la-state",S)}
 $("dmodes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();if(D.mode==="brillo"&&b.dataset.d!=="brillo")send("bright");if(D.mode==="barra"&&b.dataset.d!=="barra"){barPay=null;sendDoors()}D.mode=b.dataset.d;dLast={};renderDrive();applyDrive(true)});
 $("dmax").addEventListener("input",e=>{D.max=+e.target.value;$("dmaxo").value=D.max;applyDrive()});
@@ -873,6 +884,57 @@ $("dbrake").addEventListener("change",e=>{D.brake=e.target.checked;renderDrive()
 $("dwake").addEventListener("change",e=>{D.wake=e.target.checked;renderDrive();wake(driving&&D.wake)});
 $("dsim").addEventListener("change",e=>{simOn=e.target.checked;if(simOn&&driving)setSpeed(+$("dsimv").value)});
 $("dsimv").addEventListener("input",e=>{$("dsimvo").value=e.target.value;if(simOn&&driving)setSpeed(+e.target.value)});
+
+/* ---------- OBD2 (adaptador ELM327 Bluetooth) ---------- */
+const U=x=>"0000"+x+"-0000-1000-8000-00805f9b34fb";
+const OBD_PAIRS=[["e7810a71-73ae-499d-8c15-faa9aef0c3f2","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f","bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"],
+  [U("fff0"),U("fff2"),U("fff1")],[U("ffe0"),U("ffe1"),U("ffe1")],[U("18f0"),U("2af1"),U("2af0")],[U("ae00"),U("ae01"),U("ae02")],
+  ["6e400001-b5a3-f393-e0a9-e50e24dcca9e","6e400002-b5a3-f393-e0a9-e50e24dcca9e","6e400003-b5a3-f393-e0a9-e50e24dcca9e"]];
+const obd={dev:null,w:null,buf:"",wait:null,lock:Promise.resolve(),ok:false,busy:false,loop:false};
+const obdLog=m=>{const l=$("obdlog");l.textContent=(new Date().toLocaleTimeString()+"  "+m+"\n"+l.textContent).slice(0,8000)};
+const obdSt=t=>{$("obdst").textContent=t};
+function obdData(v){obd.buf+=new TextDecoder().decode(v);
+  if(obd.buf.includes(">")){const r=obd.buf.slice(0,obd.buf.indexOf(">"));obd.buf=obd.buf.slice(obd.buf.indexOf(">")+1);const w=obd.wait;obd.wait=null;if(w)w(r)}}
+function obdCmd(cmd,ms=2500){const run=()=>new Promise(async res=>{
+    obd.buf="";const t=setTimeout(()=>{obd.wait=null;res(null)},ms);obd.wait=r=>{clearTimeout(t);res(r)};
+    try{const b=new TextEncoder().encode(cmd+"\r");for(let i=0;i<b.length;i+=20){const part=b.slice(i,i+20);
+      if(obd.w.properties.writeWithoutResponse&&obd.w.writeValueWithoutResponse)await obd.w.writeValueWithoutResponse(part);else await obd.w.writeValue(part)}}
+    catch(e){clearTimeout(t);obd.wait=null;res(null)}});
+  const p=obd.lock.then(run);obd.lock=p.catch(()=>{});return p}
+const clean=r=>(r||"").replace(/[\s\r\n]/g,"").toUpperCase();
+function obdParse(r){const c=clean(r),i=c.indexOf("410D");if(i<0)return null;const v=parseInt(c.substr(i+4,2),16);return isNaN(v)?null:v}
+async function obdConnect(pick){
+  if(!navigator.bluetooth){toast("Este dispositivo no tiene Bluetooth disponible");return false}
+  if(obd.busy)return false;obd.busy=true;obdSt("Conectando…");
+  try{let d=null;
+    if(!pick&&cfg.obdName&&navigator.bluetooth.getDevices){try{d=(await navigator.bluetooth.getDevices()).find(x=>x.name===cfg.obdName)||null}catch(e){}}
+    if(!d){if(!pick&&!cfg.obdName){obd.busy=false;obdSt("Pulsa «Conectar adaptador»");return false}
+      d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[...new Set(OBD_PAIRS.map(p=>p[0]))]})}
+    if(d.name&&d.name===cfg.devName){toast("Ese es el de las luces: elige el adaptador OBD");obdSt("Sin conectar");obd.busy=false;return false}
+    if(obd.dev!==d){obd.dev=d;d.addEventListener("gattserverdisconnected",()=>{obd.ok=false;obd.w=null;obdSt("Desconectado");obdLog("Desconectado");if(driving&&D.src==="obd"){setGps("Reconectando con el coche…");setTimeout(()=>obdConnect(false).then(ok=>{if(ok&&driving)obdLoop()}),4000)}})}
+    const srv=await d.gatt.connect();const svcs=await srv.getPrimaryServices();let w=null,n=null;
+    const all=[];for(const s of svcs){const cs=await s.getCharacteristics();all.push([s,cs]);obdLog("Servicio "+s.uuid+": "+cs.map(c=>c.uuid.slice(4,8)+(c.properties.write||c.properties.writeWithoutResponse?"w":"")+(c.properties.notify||c.properties.indicate?"n":"")).join(" "))}
+    for(const [sv,wu,nu] of OBD_PAIRS){const e=all.find(([s])=>s.uuid===sv);if(e){w=e[1].find(c=>c.uuid===wu);n=e[1].find(c=>c.uuid===nu);if(w&&n)break;w=n=null}}
+    if(!w)for(const [s,cs] of all){const ww=cs.find(c=>c.properties.write||c.properties.writeWithoutResponse),nn=cs.find(c=>c.properties.notify||c.properties.indicate);if(ww&&nn&&!s.uuid.startsWith("00001800")&&!s.uuid.startsWith("00001801")){w=ww;n=nn;break}}
+    if(!w){obdSt("Este adaptador no tiene un canal conocido");obdLog("Sin canal de escritura/notificación");obd.busy=false;return false}
+    obd.w=w;await n.startNotifications();n.addEventListener("characteristicvaluechanged",ev=>obdData(new Uint8Array(ev.target.value.buffer,ev.target.value.byteOffset,ev.target.value.byteLength)));
+    obdLog("Canal "+w.uuid.slice(4,8)+" / "+n.uuid.slice(4,8));obdSt("Iniciando el adaptador…");
+    for(const c of ["ATZ","ATE0","ATL0","ATS0","ATH0","ATSP0"]){const r=await obdCmd(c,c==="ATZ"?4000:2000);obdLog(c+" → "+clean(r))}
+    const r=await obdCmd("010D",12000);obdLog("010D → "+clean(r));
+    if(obdParse(r)==null){obdSt("El adaptador responde, pero el coche no: ¿está arrancado?");obd.busy=false;return false}
+    if(d.name&&cfg.obdName!==d.name){cfg.obdName=d.name;save("la-cfg",cfg)}
+    obd.ok=true;obdSt("Conectado: "+(d.name||"adaptador")+" · "+obdParse(r)+" km/h");obd.busy=false;return true}
+  catch(e){const m=String(e.message||e);obdSt(/cancel/i.test(m)?"Búsqueda cancelada":"Error: "+m);obdLog("Error: "+m);obd.busy=false;return false}}
+async function obdLoop(){if(obd.loop)return;obd.loop=true;let fails=0;
+  while(driving&&D.src==="obd"&&obd.ok&&!simOn){const t0=performance.now(),k=obdParse(await obdCmd("010D",1500));
+    if(k!=null){fails=0;setGps("OBD · "+(cfg.obdName||"coche"));setSpeed(k)}else if(++fails===5)setGps("El coche no responde");
+    await new Promise(r=>setTimeout(r,Math.max(60,250-(performance.now()-t0))))}
+  obd.loop=false}
+$("obdcn").addEventListener("click",()=>{buzz();obdConnect(true).then(ok=>{if(ok&&driving&&D.src==="obd")obdLoop()})});
+$("obdcp").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("obdlog").textContent);toast("Registro copiado")}catch(e){toast("Mantén pulsado el texto para copiarlo")}});
+$("dsrc").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;buzz();const was=driving;if(was)stopDrive();D.src=b.dataset.s;renderDrive();setGps(D.src==="obd"?"OBD en espera":"GPS apagado");
+  if(D.src==="obd"&&!obd.ok&&cfg.obdName)obdConnect(false);if(was)startDrive()});
+setTimeout(()=>{if(D.src==="obd"&&cfg.obdName&&navigator.bluetooth&&navigator.bluetooth.getDevices)obdConnect(false)},2500);
 
 drawWheel();renderTpl();renderScn();renderDrive();renderModes();renderAuto();autoStart();
 if(S.fx&&S.on&&S.fx!=="musica")startFx(S.fx);else{if(S.fx==="musica")S.fx="";paint()}

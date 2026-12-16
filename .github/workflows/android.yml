@@ -21,6 +21,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
       - name: Instalar Capacitor (misma versión que pide el plugin de Bluetooth)
         run: |
           PEER=$(npm view @capacitor-community/bluetooth-le@latest peerDependencies --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const p=JSON.parse(s);console.log(p["@capacitor/core"]||"")})')
@@ -38,8 +39,10 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n  <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />\n  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />\n  <uses-permission android:name="android.permission.WAKE_LOCK" />\n</manifest>#' $M
           npx cap sync android
-      - name: Compilar APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Compilar APK (reintenta si el repositorio de Maven está saturado)
+        run: |
+          cd android && chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleDebug --no-daemon && exit 0; echo "Intento $i fallido, reintento en 60 s"; sleep 60; done; exit 1
       - name: Publicar en la release «apk»
         env:
           GH_TOKEN: ${{ github.token }}

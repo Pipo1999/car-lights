@@ -12,7 +12,8 @@ if (Capacitor.isNativePlatform()) {
     : String(u).toLowerCase();
   const toDV = b => b instanceof DataView ? b
     : new DataView(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b);
-  const remember = d => { try { localStorage.setItem('ble-last', JSON.stringify(d)); } catch (e) {} };
+  const known = () => { try { const k = JSON.parse(localStorage.getItem('ble-known')) || {}; const l = JSON.parse(localStorage.getItem('ble-last')); if (l && !k[l.deviceId]) k[l.deviceId] = l; return k; } catch (e) { return {}; } };
+  const remember = d => { try { const k = known(); k[d.deviceId] = d; localStorage.setItem('ble-known', JSON.stringify(k)); } catch (e) {} };
 
   function makeChar(dev, s, c) {
     const L = [];
@@ -79,8 +80,7 @@ if (Capacitor.isNativePlatform()) {
       return makeDevice(await BleClient.requestDevice(opt));
     },
     async getDevices() {
-      try { const x = JSON.parse(localStorage.getItem('ble-last')); return x ? [makeDevice(x)] : []; }
-      catch (e) { return []; }
+      return Object.values(known()).map(makeDevice);
     },
     async getAvailability() { return true; },
   };
